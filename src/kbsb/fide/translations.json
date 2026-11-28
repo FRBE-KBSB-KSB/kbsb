@@ -176,15 +176,17 @@
       "report_rounds_many": "rounds {rounds}",
       "report_expected_report": "Report {num} ({rounds}): expected by {date}.",
       "report_expected_tournament": "Report for this tournament expected by {date}.",
-      "report_last_chance": "Last chance for the {month} rating list: {deadline} at 12:00.",
-      "report_ack_item_report": "report {num} ({rounds}) by {cutoff} at 12:00 at the latest",
-      "report_ack_item_tournament": "the tournament report by {cutoff} at 12:00 at the latest",
-      "report_deadline_critical_tournament": "Please note: send in the report for this tournament by {deadline} at 12:00 at the latest, otherwise it will no longer be processed in the {month} rating list and you may be fined.",
-      "report_deadline_critical_report": "Please note: send in the report for {rounds} by {deadline} at 12:00 at the latest, otherwise it will no longer be processed in the {month} rating list and you may be fined.",
+      "report_last_chance": "Last chance for the {month} rating list: {deadline} at 10:00.",
+      "report_ack_item_report": "report {num} ({rounds}) by {cutoff} at 10:00 at the latest",
+      "report_ack_item_tournament": "the tournament report by {cutoff} at 10:00 at the latest",
+      "report_deadline_critical_tournament": "Please note: send in the report for this tournament by {deadline} at 10:00 at the latest, otherwise it will no longer be processed in the {month} rating list and you may be fined.",
+      "report_deadline_critical_report": "Please note: send in the report for {rounds} by {deadline} at 10:00 at the latest, otherwise it will no longer be processed in the {month} rating list and you may be fined.",
       "report_deadline_ack_required": "Please tick the box above the Submit button: the KBSB must receive {reports}.",
       "mail_report_deadline_tournament": "The KBSB expects the tournament report within 4 days after the end date ({end}), so by {date}.",
       "mail_report_deadline_intro": "The KBSB expects each report within 4 days after its last round:",
-      "mail_report_deadline_report": "Report {num} ({rounds}), last round on {end}: expected by {date}."
+      "mail_report_deadline_intro_critical": "The KBSB expects each report within 4 days after its last round, unless an earlier deadline is given:",
+      "mail_report_deadline_report": "Report {num} ({rounds}), last round on {end}: expected by {date}.",
+      "mail_report_deadline_report_critical": "Report {num} ({rounds}), last round on {end}."
     }
   },
   "nl": {
@@ -364,15 +366,17 @@
       "report_rounds_many": "rondes {rounds}",
       "report_expected_report": "Rapport {num} ({rounds}): verwacht tegen {date}.",
       "report_expected_tournament": "Rapport voor dit toernooi verwacht tegen {date}.",
-      "report_last_chance": "Laatste kans voor de ratinglijst van {month}: {deadline} om 12u.",
-      "report_ack_item_report": "rapport {num} ({rounds}) uiterlijk op {cutoff} om 12u",
-      "report_ack_item_tournament": "het toernooirapport uiterlijk op {cutoff} om 12u",
-      "report_deadline_critical_tournament": "Opgepast: dien het rapport voor dit toernooi in uiterlijk op {deadline} om 12u, anders wordt het niet meer in de ratinglijst van {month} verwerkt en kan u een boete krijgen.",
-      "report_deadline_critical_report": "Opgepast: dien het rapport voor de {rounds} in uiterlijk op {deadline} om 12u, anders wordt het niet meer in de ratinglijst van {month} verwerkt en kan u een boete krijgen.",
+      "report_last_chance": "Laatste kans voor de ratinglijst van {month}: {deadline} om 10u.",
+      "report_ack_item_report": "rapport {num} ({rounds}) uiterlijk op {cutoff} om 10u",
+      "report_ack_item_tournament": "het toernooirapport uiterlijk op {cutoff} om 10u",
+      "report_deadline_critical_tournament": "Opgepast: dien het rapport voor dit toernooi in uiterlijk op {deadline} om 10u, anders wordt het niet meer in de ratinglijst van {month} verwerkt en kan u een boete krijgen.",
+      "report_deadline_critical_report": "Opgepast: dien het rapport voor de {rounds} in uiterlijk op {deadline} om 10u, anders wordt het niet meer in de ratinglijst van {month} verwerkt en kan u een boete krijgen.",
       "report_deadline_ack_required": "Vink het vakje boven de knop Indienen aan: de KBSB moet {reports} ontvangen.",
       "mail_report_deadline_tournament": "De KBSB verwacht het toernooirapport binnen 4 dagen na de einddatum ({end}), dus uiterlijk op {date}.",
       "mail_report_deadline_intro": "De KBSB verwacht elk rapport binnen 4 dagen na de laatste ronde ervan:",
-      "mail_report_deadline_report": "Rapport {num} ({rounds}), laatste ronde op {end}: verwacht uiterlijk op {date}."
+      "mail_report_deadline_intro_critical": "De KBSB verwacht elk rapport binnen 4 dagen na de laatste ronde ervan, tenzij een vroegere uiterste datum vermeld staat:",
+      "mail_report_deadline_report": "Rapport {num} ({rounds}), laatste ronde op {end}: verwacht uiterlijk op {date}.",
+      "mail_report_deadline_report_critical": "Rapport {num} ({rounds}), laatste ronde op {end}."
     }
   },
   "fr": {
@@ -552,15 +556,17 @@
       "report_rounds_many": "rondes {rounds}",
       "report_expected_report": "Rapport {num} ({rounds}) : attendu au plus tard le {date}.",
       "report_expected_tournament": "Rapport de ce tournoi attendu au plus tard le {date}.",
-      "report_last_chance": "Dernière chance pour la liste de classement {of_month} : le {deadline} à 12h.",
-      "report_ack_item_report": "le rapport {num} ({rounds}) au plus tard le {cutoff} à 12h",
-      "report_ack_item_tournament": "le rapport du tournoi au plus tard le {cutoff} à 12h",
-      "report_deadline_critical_tournament": "Attention : envoyez le rapport de ce tournoi au plus tard le {deadline} à 12h, sinon il ne sera plus traité dans la liste de classement {of_month} et vous pouvez recevoir une amende.",
-      "report_deadline_critical_report": "Attention : envoyez le rapport {num} ({rounds}) au plus tard le {deadline} à 12h, sinon il ne sera plus traité dans la liste de classement {of_month} et vous pouvez recevoir une amende.",
+      "report_last_chance": "Dernière chance pour la liste de classement {of_month} : le {deadline} à 10h.",
+      "report_ack_item_report": "le rapport {num} ({rounds}) au plus tard le {cutoff} à 10h",
+      "report_ack_item_tournament": "le rapport du tournoi au plus tard le {cutoff} à 10h",
+      "report_deadline_critical_tournament": "Attention : envoyez le rapport de ce tournoi au plus tard le {deadline} à 10h, sinon il ne sera plus traité dans la liste de classement {of_month} et vous pouvez recevoir une amende.",
+      "report_deadline_critical_report": "Attention : envoyez le rapport {num} ({rounds}) au plus tard le {deadline} à 10h, sinon il ne sera plus traité dans la liste de classement {of_month} et vous pouvez recevoir une amende.",
       "report_deadline_ack_required": "Veuillez cocher la case au-dessus du bouton Soumettre : la FRBE doit recevoir {reports}.",
       "mail_report_deadline_tournament": "La FRBE attend le rapport du tournoi dans les 4 jours suivant la date de fin ({end}), donc au plus tard le {date}.",
       "mail_report_deadline_intro": "La FRBE attend chaque rapport dans les 4 jours suivant sa dernière ronde :",
-      "mail_report_deadline_report": "Rapport {num} ({rounds}), dernière ronde le {end} : attendu au plus tard le {date}."
+      "mail_report_deadline_intro_critical": "La FRBE attend chaque rapport dans les 4 jours suivant sa dernière ronde, sauf si une échéance plus proche est indiquée :",
+      "mail_report_deadline_report": "Rapport {num} ({rounds}), dernière ronde le {end} : attendu au plus tard le {date}.",
+      "mail_report_deadline_report_critical": "Rapport {num} ({rounds}), dernière ronde le {end}."
     }
   }
 }

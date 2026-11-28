@@ -2,7 +2,7 @@
 The report deadline on the FIDE registration form. The KBSB expects a report
 within 4 days after its end date (for a New long tournament, the end of the
 report's last round; a report is one file for all rounds of one FIDE rating
-period). Day x-1 at 12:00 (x the last day of the month) is the last chance for
+period). Day x-1 at 10:00 (x the last day of the month) is the last chance for
 that month's list, shown for every report; an end date in the last two days
 of a month counts for the next month's list. An end date from x-6 to x-2 is
 the critical window: the form warns, the organiser ticks it, and the server
@@ -188,17 +188,19 @@ def test_season_mail_per_report_nl():
         "Rapport 1 (rondes 1, 2 en 3), laatste ronde op 18 december 2026"
     )
     assert "verwacht uiterlijk op 22 december 2026" in first
-    assert "Laatste kans voor de ratinglijst van december: 30 december om 12u." in first
+    assert "Laatste kans voor de ratinglijst van december: 30 december om 10u." in first
     assert "Opgepast" not in first
-    assert "Laatste kans voor de ratinglijst van maart: 30 maart om 12u." in second
+    assert "Laatste kans voor de ratinglijst van maart: 30 maart om 10u." in second
     assert "Opgepast" not in second
     # report 3: 25 June, in the window
     assert third.startswith(
         "Rapport 3 (rondes 7, 8 en 9), laatste ronde op 25 juni 2027"
     )
-    assert "Laatste kans voor de ratinglijst van juni: 29 juni om 12u." in third
+    # in the window: only the cutoff, no later "expected by" date
+    assert "verwacht" not in third
+    assert "Laatste kans" not in third
     assert (
-        "Opgepast: dien het rapport voor de rondes 7, 8 en 9 in uiterlijk op 29 juni om 12u, "
+        "Opgepast: dien het rapport voor de rondes 7, 8 en 9 in uiterlijk op 29 juni om 10u, "
         "anders wordt het niet meer in de ratinglijst van juni verwerkt en kan u een boete krijgen."
     ) in third
 
@@ -206,19 +208,19 @@ def test_season_mail_per_report_nl():
 def test_season_mail_per_report_en_fr():
     en = mail_items(report_deadline_mail(SEASON, "en"))
     assert en[0].startswith("Report 1 (rounds 1, 2 and 3)")
-    assert "Last chance for the December rating list: 30 December at 12:00." in en[0]
+    assert "Last chance for the December rating list: 30 December at 10:00." in en[0]
     assert (
-        "Please note: send in the report for rounds 7, 8 and 9 by 29 June at 12:00"
+        "Please note: send in the report for rounds 7, 8 and 9 by 29 June at 10:00"
         in en[2]
     )
     fr = mail_items(report_deadline_mail(SEASON, "fr"))
     assert fr[0].startswith("Rapport 1 (rondes 1, 2 et 3)")
     assert (
-        "Dernière chance pour la liste de classement de décembre : le 30 décembre à 12h."
+        "Dernière chance pour la liste de classement de décembre : le 30 décembre à 10h."
         in fr[0]
     )
     assert (
-        "Attention : envoyez le rapport 3 (rondes 7, 8 et 9) au plus tard le 29 juin à 12h"
+        "Attention : envoyez le rapport 3 (rondes 7, 8 et 9) au plus tard le 29 juin à 10h"
         in fr[2]
     )
 
@@ -227,7 +229,7 @@ def test_season_tick_only_for_report_3():
     errors = ack_errors(SEASON, "nl")
     assert len(errors) == 1
     assert errors[0].endswith(
-        "de KBSB moet rapport 3 (rondes 7, 8 en 9) uiterlijk op 29 juni 2027 om 12u ontvangen."
+        "de KBSB moet rapport 3 (rondes 7, 8 en 9) uiterlijk op 29 juni 2027 om 10u ontvangen."
     )
     assert "rapport 1" not in errors[0]
     assert ack_errors({**SEASON, "report_deadline_ack": True}, "nl") == []
@@ -239,7 +241,7 @@ def test_single_tournament_in_window_needs_the_tick():
     errors = ack_errors(single("2026-09-26"))
     assert len(errors) == 1
     assert (
-        "the tournament report by 29 September 2026 at 12:00 at the latest" in errors[0]
+        "the tournament report by 29 September 2026 at 10:00 at the latest" in errors[0]
     )
     assert ack_errors(single("2026-09-26", report_deadline_ack=True)) == []
 
@@ -263,7 +265,7 @@ def test_long_tournament_last_round_of_the_report_counts():
     )
     errors = ack_errors(form)
     assert len(errors) == 1
-    assert "report 1 (rounds 1 and 2) by 29 September 2026 at 12:00" in errors[0]
+    assert "report 1 (rounds 1 and 2) by 29 September 2026 at 10:00" in errors[0]
     assert ack_errors({**form, "report_deadline_ack": True}) == []
     # Without the end date round 2 ends on 19 September: no tick needed.
     assert ack_errors({**form, "round2_end_date": ""}) == []
@@ -275,7 +277,7 @@ def test_long_tournament_report_listed_once():
     errors = ack_errors(form)
     assert len(errors) == 1
     assert errors[0].endswith(
-        "the KBSB must receive report 1 (rounds 1 and 2) by 29 September 2026 at 12:00 at the latest."
+        "the KBSB must receive report 1 (rounds 1 and 2) by 29 September 2026 at 10:00 at the latest."
     )
     # Reported per round they are two reports, each with its own deadline.
     errors = ack_errors({**form, "report_per_round": True})
@@ -295,8 +297,8 @@ def test_long_tournament_lists_every_report():
     errors = ack_errors(form, "nl")
     assert len(errors) == 1
     assert (
-        "rapport 1 (ronde 1) uiterlijk op 29 september 2026 om 12u en "
-        "rapport 2 (rondes 2 en 3) uiterlijk op 30 oktober 2026 om 12u"
+        "rapport 1 (ronde 1) uiterlijk op 29 september 2026 om 10u en "
+        "rapport 2 (rondes 2 en 3) uiterlijk op 30 oktober 2026 om 10u"
     ) in errors[0]
     assert ack_errors({**form, "report_deadline_ack": "true"}, "nl") == []
 
@@ -310,19 +312,21 @@ def test_long_tournament_outside_window_needs_no_tick():
 
 def test_mail_single_tournament():
     html = report_deadline_mail(single("2026-09-27"), "nl")
-    assert "1 oktober 2026" in html
-    assert "29 september om 12u" in html and "ratinglijst van september" in html
+    # in the window: only the cutoff, not "4 days after the end" (1 October)
+    assert "1 oktober" not in html
+    assert "binnen 4 dagen" not in html and "Laatste kans" not in html
+    assert "29 september om 10u" in html and "ratinglijst van september" in html
     assert "kan u een boete krijgen" in html
     calm = report_deadline_mail(single("2026-09-20"), "en")
     assert "24 September 2026" in calm
-    assert "Last chance for the September rating list: 29 September at 12:00." in calm
+    assert "Last chance for the September rating list: 29 September at 10:00." in calm
     assert "Please note" not in calm
 
 
 def test_mail_single_tournament_ending_on_the_18th():
     html = report_deadline_mail(single("2026-12-18"), "nl")
     assert "dus uiterlijk op 22 december 2026" in html
-    assert "Laatste kans voor de ratinglijst van december: 30 december om 12u." in html
+    assert "Laatste kans voor de ratinglijst van december: 30 december om 10u." in html
     assert "Opgepast" not in html
 
 
@@ -332,17 +336,17 @@ def test_mail_single_tournament_ending_on_the_18th():
         (
             "2026-09-30",
             "nl",
-            "Laatste kans voor de ratinglijst van oktober: 30 oktober om 12u.",
+            "Laatste kans voor de ratinglijst van oktober: 30 oktober om 10u.",
         ),
         (
             "2026-12-30",
             "en",
-            "Last chance for the January rating list: 30 January at 12:00.",
+            "Last chance for the January rating list: 30 January at 10:00.",
         ),
         (
             "2027-01-31",
             "fr",
-            "Dernière chance pour la liste de classement de février : le 27 février à 12h.",
+            "Dernière chance pour la liste de classement de février : le 27 février à 10h.",
         ),
     ],
 )
@@ -365,9 +369,13 @@ def test_mail_long_tournament_per_report():
         ]
     )
     html = report_deadline_mail(form, "fr")
-    # report 1 ends 26 September: expected 30 September, cutoff 29 September
+    # report 1 ends 26 September: in the window, so only the cutoff of
+    # 29 September, not the expected date of 30 September
     assert html.count("<li>") == 2
-    assert "30 septembre 2026" in html and "29 septembre à 12h" in html
+    assert "30 septembre" not in html and "29 septembre à 10h" in html
+    assert "sauf si une échéance plus proche est indiquée" in html
+    calm = report_deadline_mail(long_tournament([("2026-09-05", "", "1")]), "fr")
+    assert "échéance plus proche" not in calm
     assert "liste de classement de septembre et vous pouvez recevoir une amende" in html
     assert "7 octobre 2026" in html
     oct_html = report_deadline_mail(long_tournament([("2026-10-27", "", "1")]), "fr")

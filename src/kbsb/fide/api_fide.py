@@ -429,7 +429,7 @@ def get_rating_list(date_str):
 
 # KBSB rule: the report reaches the KBSB within 4 days after its end date (for
 # a New long tournament, the end of the report's last round: its end date,
-# else its date). Day x-1 at 12:00, x the last day of the month, is the last
+# else its date). Day x-1 at 10:00, x the last day of the month, is the last
 # chance for that month's FIDE list. An end date from x-6 to x-2 is the
 # critical window: 4 days would be too late, so the form warns and asks for a
 # tick. The last two days of a month are FIDE's transition period
@@ -475,7 +475,7 @@ def get_report_deadline(date_str):
     """
     For an end date (YYYY-MM-DD): the date the report is expected by, the last
     chance (day x-1 of the month whose FIDE list it counts for, the report due
-    at 12:00), whether the end date is in the critical window, and then the
+    at 10:00), whether the end date is in the critical window, and then the
     cutoff (the last chance again). None when the date is not valid.
     """
     try:
@@ -607,8 +607,9 @@ def is_ticked(value):
 def report_deadline_mail(form, lang):
     """
     The deadline part of the confirmation mail, per report: its rounds, the
-    date it is expected by, the last chance for its rating list and, when its
-    last round ends in the critical window, the warning.
+    date it is expected by and the last chance for its rating list. A report
+    whose last round ends in the critical window gets the warning instead:
+    "4 days after the end" would name a date past its cutoff.
     """
     t_msg = TRANSLATIONS.get(lang, TRANSLATIONS["en"])["messages"]
     warn_style = "color: #b45309; font-weight: bold;"
@@ -619,31 +620,37 @@ def report_deadline_mail(form, lang):
     if reports[0]["num"] is None:
         report = reports[0]
         deadline = report["deadline"]
+        if deadline["critical"]:
+            text = fill_cutoff(t_msg["report_deadline_critical_tournament"], deadline["cutoff"], lang)
+            return f'<p style="{warn_style}">{text}</p>'
         text = (
             t_msg["mail_report_deadline_tournament"]
             .replace("{end}", format_date(deadline["end"], lang))
             .replace("{date}", format_date(deadline["expected"], lang))
         )
         text += " " + fill_cutoff(t_msg["report_last_chance"], deadline["last_chance"], lang)
-        html = f"<p>{text}</p>"
-        if deadline["critical"]:
-            text = fill_cutoff(t_msg["report_deadline_critical_tournament"], deadline["cutoff"], lang)
-            html += f'<p style="{warn_style}">{text}</p>'
-        return html
+        return f"<p>{text}</p>"
 
     items = []
     for report in reports:
         deadline = report["deadline"]
-        item = fill_report(t_msg["mail_report_deadline_report"], report, lang).replace(
+        key = "mail_report_deadline_report"
+        if deadline["critical"]:
+            key += "_critical"
+        item = fill_report(t_msg[key], report, lang).replace(
             "{end}", format_date(deadline["end"], lang)
         )
-        item += " " + fill_cutoff(t_msg["report_last_chance"], deadline["last_chance"], lang)
-        if deadline["critical"]:
+        if not deadline["critical"]:
+            item += " " + fill_cutoff(t_msg["report_last_chance"], deadline["last_chance"], lang)
+        else:
             text = fill_report(t_msg["report_deadline_critical_report"], report, lang)
             text = fill_cutoff(text, deadline["cutoff"], lang)
             item += f'<br><span style="{warn_style}">{text}</span>'
         items.append(f"<li>{item}</li>")
-    return f"<p>{t_msg['mail_report_deadline_intro']}</p><ul>{''.join(items)}</ul>"
+    intro = "mail_report_deadline_intro"
+    if any(r["deadline"]["critical"] for r in reports):
+        intro += "_critical"
+    return f"<p>{t_msg[intro]}</p><ul>{''.join(items)}</ul>"
 
 
 def validate_form(form, lang):
@@ -947,7 +954,7 @@ def validate_form(form, lang):
                 )
 
     # A report whose last round ends in the critical window: the organiser has
-    # to tick that it is due by noon on day x-1 (the checkbox above the submit
+    # to tick that it is due by 10:00 on day x-1 (the checkbox above the submit
     # button). An earlier round of the report in the window does not count.
     critical = [r for r in report_deadlines(form) if r["deadline"]["critical"]]
     if critical and not is_ticked(form.get("report_deadline_ack")):

@@ -80,7 +80,7 @@ const form = ref({
   rounds_reported: "",
   multiple_round_days: "0",
   report_per_round: false,
-  // Ticked: the organiser knows a report is due by noon on day x-1 (see
+  // Ticked: the organiser knows a report is due by 10:00 on day x-1 (see
   // getReportDeadline); the server asks for it for the same reports.
   report_deadline_ack: false,
   female_only: "No",
@@ -338,7 +338,7 @@ function getRoundEndDateError(index) {
 
 // KBSB rule: the report reaches the KBSB within 4 days after its end date
 // (for a New long tournament, the end of the report's last round: its end
-// date, else its date). Day x-1 at 12:00, x the last day of the month, is the
+// date, else its date). Day x-1 at 10:00, x the last day of the month, is the
 // last chance for that month's FIDE list. An end date from x-6 to x-2 is the
 // critical window: 4 days would be too late, so the form warns and asks for a
 // tick. The last two days of a month are FIDE's transition period
@@ -441,12 +441,15 @@ const reports = computed(() => {
 });
 
 // The lines for a report: when it is expected and the last chance for its
-// rating list and, in the critical window, the warning.
+// rating list or, in the critical window, only the warning: "4 days after the
+// end" would name a date past the cutoff.
 function reportLines(report) {
   const kind = report.num === null ? 'tournament' : 'report';
   const deadline = report.deadline;
   return {
-    expected: `${fillReport(tMsg(`report_expected_${kind}`), report)} ${fillCutoff(tMsg('report_last_chance'), deadline.lastChance, lang.value)}`,
+    expected: deadline.critical
+      ? ''
+      : `${fillReport(tMsg(`report_expected_${kind}`), report)} ${fillCutoff(tMsg('report_last_chance'), deadline.lastChance, lang.value)}`,
     warning: deadline.critical
       ? fillCutoff(fillReport(tMsg(`report_deadline_critical_${kind}`), report), deadline.cutoff, lang.value)
       : '',
@@ -465,7 +468,7 @@ const tournamentReportLines = computed(() =>
 // The reports whose last round ends in the critical window.
 const criticalReports = computed(() => reports.value.filter(r => r.deadline.critical));
 
-// "rapport 3 (rondes 7, 8 en 9) uiterlijk op 29 juni 2027 om 12u", for the
+// "rapport 3 (rondes 7, 8 en 9) uiterlijk op 29 juni 2027 om 10u", for the
 // checkbox and its error.
 const criticalReportsText = computed(() =>
   formatList(criticalReports.value.map(r => fillReport(
@@ -1340,7 +1343,7 @@ definePageMeta({
               <input type="text" v-digits v-model="form[`round${i}_report`]" min="1" required readonly>
             </label>
             <div v-if="reportLinesByLastRound[i]" class="report-deadline">
-              <div class="report-deadline-expected">{{ reportLinesByLastRound[i].expected }}</div>
+              <div v-if="reportLinesByLastRound[i].expected" class="report-deadline-expected">{{ reportLinesByLastRound[i].expected }}</div>
               <div v-if="reportLinesByLastRound[i].warning" class="report-deadline-warning">
                 ⚠ {{ reportLinesByLastRound[i].warning }}
               </div>
@@ -1373,7 +1376,7 @@ definePageMeta({
           ⚠ {{ tMsg('all_rounds_one_report_period_error') }}
         </div>
         <div v-if="tournamentReportLines" class="report-deadline">
-          <div class="report-deadline-expected">{{ tournamentReportLines.expected }}</div>
+          <div v-if="tournamentReportLines.expected" class="report-deadline-expected">{{ tournamentReportLines.expected }}</div>
           <div v-if="tournamentReportLines.warning" class="report-deadline-warning">
             ⚠ {{ tournamentReportLines.warning }}
           </div>
