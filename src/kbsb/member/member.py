@@ -113,6 +113,7 @@ async def mgmt_getmember(idmember: int | str) -> Member:
             "x_studio_contact_gender",
             "x_studio_contact_name",
             "x_studio_contact_nationalid_int",
+            "x_studio_contact_nationality_id",
             "x_studio_contact_nationalfederation",
         ],
         "domain": [
@@ -155,7 +156,7 @@ async def mgmt_getmember(idmember: int | str) -> Member:
         licence_g=False,
         locked=0,
         mobile=member["phone_sanitized"] or "",
-        nationalitybel="",
+        nationalitybel=member["x_studio_contact_nationality_id"][1][0:3],
         nationalityfide=member["x_studio_contact_fidenat_id"][1][0:3],
         year_affiliation=member["x_studio_contact_affiliationyear"],
     )
