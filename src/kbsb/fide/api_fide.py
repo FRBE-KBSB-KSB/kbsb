@@ -361,8 +361,10 @@ ROUND_MAX_DAYS = 7
 
 def round_span_errors(i, start, end, next_start, rounds, t_msg):
     """
-    A round with an end date: same FIDE rating period, at most a week, and
-    ending before the next round starts. Dates are YYYY-MM-DD strings.
+    A round with an end date: at most a week, and ending before the next round
+    starts. It may cross from one FIDE rating period into the next (a week of
+    club-night matches over a month end); the form only warns about that.
+    Dates are YYYY-MM-DD strings.
     """
 
     def fill(key, **extra):
@@ -371,9 +373,6 @@ def round_span_errors(i, start, end, next_start, rounds, t_msg):
             msg = msg.replace("{" + k + "}", str(v))
         return msg
 
-    p1, p2 = get_fide_period(start), get_fide_period(end)
-    if p1 and p2 and p1 != p2:
-        return [fill("round_end_date_period_error")]
     try:
         days = (
             datetime.strptime(end, "%Y-%m-%d") - datetime.strptime(start, "%Y-%m-%d")

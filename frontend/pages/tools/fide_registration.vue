@@ -296,8 +296,8 @@ function getRoundDateError(index) {
 // or a week apart), not the window in which it may be played. Workbooks with
 // 20 to 55 day "rounds" spanning month ends reached FIDE registration in
 // 2026-09, so the form now refuses them:
-//   - start and end in the same FIDE rating period,
-//   - at most a week apart,
+//   - at most a week apart (crossing into the next FIDE rating period is
+//     allowed, with a warning: getRoundEndDateWarning),
 //   - ending before the next round starts.
 const ROUND_MAX_DAYS = 7;
 
@@ -320,11 +320,6 @@ function getRoundEndDateError(index) {
     for (const [k, v] of Object.entries(extra)) msg = msg.replace(new RegExp(`\\{${k}\\}`, 'g'), v);
     return msg;
   };
-  const p1 = getFidePeriod(startDate);
-  const p2 = getFidePeriod(endDate);
-  if (p1 && p2 && p1.key !== p2.key) {
-    return fill('round_end_date_period_error');
-  }
   const days = daysBetween(startDate, endDate);
   if (days > ROUND_MAX_DAYS) {
     return fill('round_end_date_too_long', { days });
@@ -334,6 +329,22 @@ function getRoundEndDateError(index) {
     return fill('round_end_date_overlap_error', { next: index + 1, next_start: nextStart });
   }
   return "";
+}
+
+// A round that starts in one FIDE rating period and ends in the next is
+// allowed (a week of club-night matches over a month end), but worth a look.
+// Never blocks the form.
+function getRoundEndDateWarning(index) {
+  const startDate = form.value[`round${index}_date`];
+  const endDate = form.value[`round${index}_end_date`];
+  if (!startDate || !endDate || getRoundEndDateError(index)) return "";
+  const p1 = getFidePeriod(startDate);
+  const p2 = getFidePeriod(endDate);
+  if (!p1 || !p2 || p1.key === p2.key) return "";
+  return tMsg('round_end_date_crosses_period_warning')
+    .replace(/\{num\}/g, index)
+    .replace(/\{start\}/g, startDate)
+    .replace(/\{end\}/g, endDate);
 }
 
 // KBSB rule: the report reaches the KBSB within 4 days after its end date
@@ -1336,6 +1347,9 @@ definePageMeta({
               <input type="date" v-model="form[`round${i}_end_date`]" :min="form[`round${i}_date`]">
               <div v-if="getRoundEndDateError(i)" class="error-msg" style="color: var(--error); font-size: 0.85rem; margin-top: 0.25rem; font-weight: 500;">
                 {{ getRoundEndDateError(i) }}
+              </div>
+              <div v-else-if="getRoundEndDateWarning(i)" class="report-deadline-warning" style="margin-top: 0.25rem;">
+                ⚠ {{ getRoundEndDateWarning(i) }}
               </div>
             </label>
             <label>

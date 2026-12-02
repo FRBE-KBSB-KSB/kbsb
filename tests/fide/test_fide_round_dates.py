@@ -2,7 +2,10 @@
 A round with an end date is one round played over two dates, not the window
 in which it may be played. In 2026-09 a workbook with 20 to 55 day "rounds"
 spanning month ends reached FIDE registration; the form and the server now
-refuse that (kbsb.fide.api_fide.round_span_errors, fide_registration.vue).
+refuse that (kbsb.fide.api_fide.round_span_errors, fide_registration.vue): at
+most a week, ending before the next round. A round may cross a month end or
+the FIDE period boundary inside it (a week of club-night matches); the form
+only warns.
 """
 
 import json
@@ -48,17 +51,28 @@ def test_normal_rounds_pass(start, end, next_start):
 
 
 def test_each_rule_has_its_own_message():
-    period = round_span_errors(1, "2026-10-26", "2026-11-02", None, 8, MSG)[0]
-    assert "rating periods" in period and "2026-10-26" in period
     too_long = round_span_errors(1, "2026-10-01", "2026-10-20", None, 8, MSG)[0]
     assert "19 days" in too_long
     overlap = round_span_errors(3, "2026-10-18", "2026-10-22", "2026-10-20", 8, MSG)[0]
     assert "Round 4" in overlap and "2026-10-20" in overlap
 
 
-def test_month_end_transition_is_its_own_period():
-    # the last two days of a month are a separate FIDE period
-    assert round_span_errors(1, "2026-10-28", "2026-10-31", None, 8, MSG)
+@pytest.mark.parametrize(
+    "start,end,next_start",
+    [
+        ("2027-01-25", "2027-01-30", "2027-02-01"),  # Zilveren Toren: Monday to Saturday
+        ("2026-10-28", "2026-10-31", None),  # into the last two days of a month
+        ("2026-10-26", "2026-11-02", None),  # over a month end
+    ],
+)
+def test_a_round_may_cross_a_period_boundary(start, end, next_start):
+    # the last two days of a month are a separate FIDE period; a week of
+    # matches that reaches them is fine, the form only warns
+    assert round_span_errors(1, start, end, next_start, 8, MSG) == []
+
+
+def test_a_week_over_a_boundary_is_still_only_a_week():
+    assert round_span_errors(1, "2026-10-28", "2026-11-12", None, 8, MSG)
 
 
 def test_last_round_has_no_next_round():
@@ -73,7 +87,7 @@ def test_messages_exist_in_every_language():
     )
     for lang in ("en", "nl", "fr"):
         for key in (
-            "round_end_date_period_error",
+            "round_end_date_crosses_period_warning",
             "round_end_date_too_long",
             "round_end_date_overlap_error",
         ):
