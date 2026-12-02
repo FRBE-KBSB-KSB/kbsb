@@ -28,6 +28,7 @@ ROW = {
     "x_studio_contact_gender": "F",
     "x_studio_contact_name": "Doe",
     "x_studio_contact_nationalid_int": 12345,
+    "x_studio_contact_nationality_id": [21, "BEL Belgium"],
     "parent_id": [472, "Some Club"],
     "x_studio_contact_clubid": 472,
 }
@@ -76,3 +77,21 @@ async def test_a_single_member_finds_its_club_through_its_parent():
 @pytest.mark.asyncio
 async def test_a_member_without_a_club_has_club_zero():
     assert await member._club_id_of_partner(False) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_member_with_no_nationality_set_is_still_found():
+    # Odoo answers False for an empty many2one field
+    row = dict(ROW, x_studio_contact_nationality_id=False)
+
+    def handler(request):
+        return httpx.Response(200, json=[row])
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    with (
+        patch.object(member, "_get_extra_asynclient", lambda: client),
+        patch.object(member, "get_fideelo", AsyncMock(return_value=1500)),
+    ):
+        found = await member.mgmt_getmember(12345)
+    assert found.nationalitybel == ""
+    assert found.idnumber == 12345
