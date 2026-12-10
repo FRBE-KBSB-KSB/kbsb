@@ -8,6 +8,13 @@ env_variables:
   # fill in the Turnstile site key (public); empty keeps Turnstile off on the
   # FIDE registration form. The secret key is in Secret Manager (turnstile-secret).
   TURNSTILE_SITEKEY: "0x4AAAAAAFLLQdV0acXjaalR"
+  # zerotwocloud.mail sends as this Workspace user (10 Dec 2026: Jorian's own
+  # address instead of noreply-jorian@). The caller list must name the same
+  # address as sender, so both change together: -v2 holds
+  # "Jorian Burssens <jorian.burssens@...>" and no Reply-To. Rolling back is
+  # redeploying the previous version; the old secret is untouched.
+  ZC_MAIL_DELEGATED_USER: jorian.burssens@frbe-kbsb-ksb.be
+  ZC_MAIL_CALLERS_SECRET: projects/website-kbsb-prod/secrets/zerotwocloud-mail-callers-v2/versions/latest
 
 handlers:
   - url: /api/.*
