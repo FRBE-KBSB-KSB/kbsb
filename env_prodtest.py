@@ -10,6 +10,7 @@ FILESTORE = {
     "bucket": "website-kbsb-prod.appspot.com",
 }
 
+JWT_FROM_SECRET_MANAGER = False
 
 SECRETS = {
     "mongodb": {

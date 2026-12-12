@@ -4,7 +4,7 @@ export const PLAYERSTATUS = {
   exported: "exported",
   imported: "imported",
   unassigned: "unassigned",
-}
+};
 export const EMPTY_VENUE = {
   address: "",
   available: "all",
@@ -12,7 +12,7 @@ export const EMPTY_VENUE = {
   capacity: 99,
   email: "",
   phone: "",
-}
+};
 
 export const resultchoices = [
   { title: "not played", value: "" },
@@ -21,7 +21,7 @@ export const resultchoices = [
   { title: "0-1", value: "0-1" },
   { title: "1-0 FF", value: "1-0 FF" },
   { title: "0-1 FF", value: "0-1 FF" },
-]
+];
 
 export const overrulechoices = [
   { title: "not played", value: "" },
@@ -35,16 +35,19 @@ export const overrulechoices = [
   { title: "½-0", value: "½-0" },
   { title: "0-½", value: "0-½" },
   { title: "Team FF", value: "Team FF" },
-]
+];
 
 export function round_selector(icdata) {
   const sel_array = Object.entries(icdata.rounds11).map(([round, date]) => {
-    if (round <= 5) {
-      return { value: round, title: `${date}:  R${round}` }
-    } else if (round > 7) {
-      return { value: round, title: `${date}:  R${round}  (R${round - 2} Div. 6)` }
+    if (round <= 4) {
+      return { value: round, title: `${date}:  R${round}` };
+    } else if (round > 6) {
+      return {
+        value: round,
+        title: `${date}:  R${round}  (R${round - 2} Div. 6)`,
+      };
     }
-    return { value: round, title: `${date}:  R${round}  (No Div. 6)` }
-  })
-  return sel_array
+    return { value: round, title: `${date}:  R${round}  (No Div. 6)` };
+  });
+  return sel_array;
 }

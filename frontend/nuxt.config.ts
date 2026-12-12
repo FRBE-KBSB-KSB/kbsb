@@ -61,7 +61,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiUrl: process.env.API_URL || (process.env.NODE_ENV === 'production' ? '/' : 'http://127.0.0.1:8000/'),
+      apiUrl: process.env.API_URL || 'http://127.0.0.1:8000/',
+      // the line below breaks the CORS handling
+      // apiUrl: process.env.API_URL || (process.env.NODE_ENV === 'production' ? '/' : 'http://127.0.0.1:8000/'),
       repo_branch: 'master',
     },
   },

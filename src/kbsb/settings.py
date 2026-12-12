@@ -1,6 +1,9 @@
 # copyright Ruben Decrop 2012 - 2024
 # copyright Chessdevil Consulting 2015 - 2026
 
+# settings are uppercase only and ordered alphabetically
+# with the exception os.environ.get(), code should be avoided in this file,
+# use env_local.py, env_prodtest.py or test/settings.py to overwrite for local settings
 
 import logging.config
 import os
@@ -11,6 +14,7 @@ from typing import Any
 API_BASE_URL = "/api"
 
 COLORLOG = False
+
 DEBUG = os.environ.get("DEBUG_KBSB", "")
 
 
@@ -59,6 +63,8 @@ JWT = {
     "algorithm": "HS256",
     "secret": "levedetorrevanostende",
 }
+
+JWT_FROM_SECRET_MANAGER = True
 
 # backwards compatibility
 # will be deprecated, should be gone in the next release of reddevil
@@ -185,11 +191,6 @@ TZ_BRUSSELS = zoneinfo.ZoneInfo("Europe/Brussels")
 # read at startup from the secret kbsb-jwt ({"secret": "..."}), see main.py,
 # and the site does not start without it. Local and test runs keep the value
 # above.
-JWT_FROM_SECRET_MANAGER = KBSB_MODE == "production"
-
-# The API description (/openapi.json, /docs, /redoc) is for development; the
-# live site does not hand out a map of its routes.
-OPENAPI_URL = None if KBSB_MODE == "production" else "/openapi.json"
 
 
 if KBSB_MODE == "local":
