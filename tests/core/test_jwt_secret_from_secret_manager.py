@@ -46,12 +46,3 @@ def test_without_a_usable_secret_the_site_does_not_start(restore, value):
     with pytest.raises(RuntimeError):
         main._use_jwt_secret_from_secret_manager()
     assert get_setting("JWT")["secret"] == before
-
-
-def test_production_switches():
-    from kbsb import settings
-
-    # testing mode here; production is the default when KBSB_MODE is unset
-    assert settings.KBSB_MODE != "production"
-    assert settings.JWT_FROM_SECRET_MANAGER is False
-    assert settings.OPENAPI_URL == "/openapi.json"

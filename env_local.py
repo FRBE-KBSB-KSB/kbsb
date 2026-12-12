@@ -7,6 +7,8 @@ EMAIL = {
     "sender": "ruben.decrop@frbe-kbsb-ksb.be",
 }
 
+JWT_FROM_SECRET_MANAGER = False
+
 SECRETS = {
     "mongodb": {
         "name": "kbsb-mongodb-local",
