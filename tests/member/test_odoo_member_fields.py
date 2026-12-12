@@ -53,7 +53,7 @@ async def test_the_club_lists_name_the_club_they_were_asked_for():
     seen = []
     with (
         patch.object(member, "_get_extra_asynclient", lambda: odoo(seen)),
-        patch.object(member, "get_fideelo", AsyncMock(return_value=1500)),
+        patch.object(member, "get_fideelos", AsyncMock(return_value=[1500])),
     ):
         anon = await member.anon_getclubmembers(472)
         mgmt = await member.mgmt_getclubmembers(472)
