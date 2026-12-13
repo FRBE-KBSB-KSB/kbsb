@@ -18,6 +18,14 @@ tasks:
       - cmd: gcloud app deploy
       - ref: check_after
     help: deploy app on google cloud (stops before the upload if a check fails)
+  nocheckdeploy:
+    sequence:
+      - cmd: yarn generate
+        cwd: frontend
+        env:
+          API_URL: https://www.frbe-kbsb-ksb.be/
+      - cmd: gcloud app deploy
+    help: deploy app on google cloud without checks
   fe_build:
     shell: |
       pushd frontend

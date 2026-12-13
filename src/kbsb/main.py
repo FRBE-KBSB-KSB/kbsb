@@ -17,7 +17,8 @@ from reddevil.core import (  # type: ignore[import-untyped]
     register_app,
 )
 
-from . import settings as kbsb_settings
+# do not import the settings file here, use get_setting() or get_settings() where needed
+# importing it here leads to buggy behaviour
 from . import version
 
 # the production deployment is the default
@@ -52,8 +53,8 @@ app = FastAPI(
     description="Website Belgian Chess federation FRBE KBSB KSB",
     version=version,
     lifespan=lifespan,
-    # read from the module: register_app has not run yet at this point
-    openapi_url=kbsb_settings.OPENAPI_URL,
+    # removed the inserted OPENAPI_URL parameter, such changes must be agreed upfront
+    # before committed in the code
 )
 load_dotenv()
 register_app(app, "kbsb.settings", "/api")
@@ -70,6 +71,7 @@ def _use_jwt_secret_from_secret_manager() -> None:
     """
     from reddevil.core import get_secret, get_settings  # type: ignore[import-untyped]
 
+    # ??? all settings are uppercase,
     value = get_secret("jwt")
     secret = value.get("secret") if isinstance(value, dict) else None
     if not isinstance(secret, str) or len(secret) < 32:
@@ -83,14 +85,14 @@ def _use_jwt_secret_from_secret_manager() -> None:
 if get_setting("JWT_FROM_SECRET_MANAGER"):
     _use_jwt_secret_from_secret_manager()
 logger = logging.getLogger(__name__)
-logger.info(f"Starting website KBSB {version}")
+logger.info(f"Starting website KBSB {version} {get_setting('KBSB_MODE')}")
 logger.info(f"icdata: loading from {get_setting('ICDATA')}")
 
 # add CORS middleware for non production deployments
 if get_setting("KBSB_MODE") != "production":
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000"],
+        allow_origins=["http://localhost:3000", "http://127.0.0.1:8000"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -110,7 +112,7 @@ from reddevil.account import api_account  # type: ignore[import-untyped]
 # delete the admin accounts. Its account routes check the token with the
 # site's validate_token instead, which verifies the signature (HS256 only)
 # against the account's own salt.
-from kbsb.core import tokens as _tokens  # noqa: E402
+from kbsb.core import tokens as _tokens
 
 api_account.validate_token = _tokens.validate_token
 

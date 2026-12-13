@@ -9,6 +9,51 @@ EMAIL = {
 
 ICDATA = "local"
 
+JWT_FROM_SECRET_MANAGER = False
+
+LOG_CONFIG = {
+    "version": 1,
+    "formatters": {
+        "simple": {
+            "format": "%(levelname)s: %(asctime)s - %(name)s - %(message)s",
+        },
+        "color": {
+            "format": "%(log_color)s%(levelname)s%(reset)s: %(asctime)s %(bold)s%(name)s%(reset)s %(message)s",
+            "()": "reddevil.core.colorlogfactory.c_factory",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "level": "DEBUG",
+            "formatter": "color",
+            "stream": "ext://sys.stderr",
+        }
+    },
+    "loggers": {
+        "kbsb": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "reddevil": {
+            "handlers": ["console"],
+            "level": "DEBUG",
+            "propagate": False,
+        },
+        "fastapi": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "uvicorn": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
+
 ODOO_CONNECTION_PARAMETERS = {
     "url": "https://frbe-kbsb.odoo.com",
     "db": "frbe-kbsb",
@@ -59,49 +104,6 @@ SECRETS = {
 }
 
 SHORTCUT_INFOMANIAKLOGIN = True
-
-LOG_CONFIG = {
-    "version": 1,
-    "formatters": {
-        "simple": {
-            "format": "%(levelname)s: %(asctime)s - %(name)s - %(message)s",
-        },
-        "color": {
-            "format": "%(log_color)s%(levelname)s%(reset)s: %(asctime)s %(bold)s%(name)s%(reset)s %(message)s",
-            "()": "reddevil.core.colorlogfactory.c_factory",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "level": "DEBUG",
-            "formatter": "color",
-            "stream": "ext://sys.stderr",
-        }
-    },
-    "loggers": {
-        "kbsb": {
-            "handlers": ["console"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        "reddevil": {
-            "handlers": ["console"],
-            "level": "DEBUG",
-            "propagate": False,
-        },
-        "fastapi": {
-            "handlers": ["console"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        "uvicorn": {
-            "handlers": ["console"],
-            "level": "INFO",
-            "propagate": False,
-        },
-    },
-}
 
 TEMPLATES_PATH = "./src/kbsb/templates"
 
