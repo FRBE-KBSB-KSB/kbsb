@@ -84,6 +84,17 @@ export function birthDateFromYear(year) {
   return Number.isInteger(y) && y >= 1900 && y <= 2100 ? `${y}-01-01` : ""
 }
 
+// A search pick of somebody else than the person the box was holding: what
+// stands there (the birth date most of all) belongs to that other person.
+export function otherPerson(current, pick) {
+  const ids = (o) => [o.national_id, o.fide_id].map((v) => String(v ?? "").trim())
+  const [national, fide] = ids(current)
+  const [pickNational, pickFide] = ids(pick)
+  if (national && pickNational) return national !== pickNational
+  if (fide && pickFide) return fide !== pickFide
+  return !!(national || fide)
+}
+
 // The list with the entry at `index` swapped with its neighbour above (-1)
 // or below (+1); unchanged at either end.
 export function moveBoard(list, index, step) {

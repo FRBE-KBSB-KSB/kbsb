@@ -24,7 +24,7 @@ import { storeToRefs } from "pinia"
 import { useTournamentRegTokenStore } from "@/store/tournamentregtoken"
 import PlayerFields from "@/components/tournament_registrations/PlayerFields.vue"
 import { categoryRanges, categoryDisplay } from "@/util/trnreg_categories"
-import { isSingleDay, spreadRoundDates, moveBoard, teamsForList, teamGap } from "@/util/trnreg_form"
+import { isSingleDay, spreadRoundDates, moveBoard, teamsForList, teamGap, otherPerson, birthDateFromYear } from "@/util/trnreg_form"
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -502,6 +502,9 @@ async function submitRegistration() {
       ...cleanRegistrationPayload(regForm.value),
     })
     submittedRegistration.value = reply.data.registration
+    // Sent: the form starts empty for whoever is registered next.
+    regForm.value = { ...EMPTY_REGISTRATION }
+    applyCategoryDefault()
     goToList()
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" })
   } catch (error) {
@@ -614,6 +617,8 @@ async function submitTeam() {
       })),
     })
     submittedTeam.value = reply.data.team
+    // Sent: a second team does not start with the first one's players.
+    resetTeamForm()
     goToList()
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" })
   } catch (error) {
@@ -941,6 +946,11 @@ function onEditRegLookupInput() {
 }
 
 function selectEditRegLookupResult(p) {
+  // A player swapped for another takes their own birth year, not the old date.
+  if (otherPerson(editRegForm.value, p)) {
+    editRegForm.value.date_birth = birthDateFromYear(p.birth_year)
+    editRegForm.value.birth_year = p.birth_year || null
+  }
   applyLookupResult(editRegForm.value, p)
   editRegLookupQuery.value = p.name || `${p.first_name} ${p.last_name}`
   editRegLookupResults.value = []

@@ -3,6 +3,7 @@
 
 import test from "node:test"
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import {
   isSingleDay,
   spreadRoundDates,
@@ -13,6 +14,7 @@ import {
   teamsForList,
   teamGap,
   autoCategory,
+  otherPerson,
 } from "../util/trnreg_form.js"
 
 test("a tournament of one day, or without an end date, is a single day", () => {
@@ -114,4 +116,19 @@ test("a category picked from the birth year goes when the year fits no category"
   // Picked by hand: kept, whatever the year.
   assert.deepEqual(autoCategory({ current: 0, auto: false, index: null }), { category_index: 0, auto: false })
   assert.deepEqual(autoCategory({ current: 0, auto: false, index: 2 }), { category_index: 0, auto: false })
+})
+
+test("a pick of somebody else is noticed, the same or a first pick is not", () => {
+  assert.equal(otherPerson({ national_id: "10815" }, { national_id: "38890" }), true)
+  assert.equal(otherPerson({ national_id: 10815 }, { national_id: "10815" }), false)
+  assert.equal(otherPerson({ national_id: "", fide_id: "" }, { national_id: "38890" }), false)
+  assert.equal(otherPerson({ fide_id: "233390" }, { fide_id: "211915" }), true)
+  assert.equal(otherPerson({ national_id: "10815" }, { fide_id: "211915" }), true)
+})
+
+// Geert, 13 Dec 2026: the second team started with the first team's players.
+test("the page empties the form as soon as a registration or a team is sent", () => {
+  const page = readFileSync(new URL("../pages/tools/tournament_registrations.vue", import.meta.url), "utf8")
+  assert.match(page, /submittedTeam\.value = reply\.data\.team\s+(\/\/.*\s+)?resetTeamForm\(\)/)
+  assert.match(page, /submittedRegistration\.value = reply\.data\.registration\s+(\/\/.*\s+)?regForm\.value = \{ \.\.\.EMPTY_REGISTRATION \}/)
 })
