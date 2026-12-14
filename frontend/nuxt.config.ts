@@ -53,9 +53,13 @@ export default defineNuxtConfig({
     prerender: {
       crawlLinks: true,
       failOnError: false,
-      // Not linked from any page the crawler visits, so without this it is
-      // never generated and App Engine answers 404 for it.
-      routes: ['/tools/tournament_registrations'],
+      // Not linked from any page the crawler visits, so without this they are
+      // never generated and App Engine answers 404 for them.
+      routes: [
+        '/tools/national_elo_archive',
+        '/tools/tournament_registrations',
+        '/tools/fide_registration',
+      ],
     }
   },
 

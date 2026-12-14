@@ -1,14 +1,9 @@
 import axios from "axios"
 import accounts from "@/api/accounts"
-import arbiters from "@/api/arbiters"
-import national_elo_archive from "@/api/national_elo_archive"
 import club from "@/api/club"
-import fide from "@/api/fide"
 import interclub from "@/api/interclub"
 import member from "@/api/member"
-import players_fide from "@/api/players_fide"
 import test from "@/api/test"
-import tournament_registrations from "@/api/tournament_registrations"
 
 axios.defaults.withCredentials = true
 
@@ -81,15 +76,10 @@ axios.interceptors.response.use(
 
 const factories = {
   accounts,
-  arbiters,
-  national_elo_archive,
   club,
-  fide,
   interclub,
   member,
-  players_fide,
   test,
-  tournament_registrations,
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
