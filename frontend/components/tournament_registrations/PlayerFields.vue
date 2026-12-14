@@ -20,7 +20,7 @@
 import { ref, computed, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { categoryRanges, categoryDisplay, categoryForBirthYear, birthYearOf } from "@/util/trnreg_categories"
-import { parseBirthInput, formatBirthInput, birthDateFromYear, autoCategory } from "@/util/trnreg_form"
+import { parseBirthInput, formatBirthInput, birthDateFromYear, autoCategory, otherPerson } from "@/util/trnreg_form"
 
 // Number fields keep only digits (see the page for why not type="number").
 const vDigits = {
@@ -104,6 +104,7 @@ function clubName(id) {
 }
 
 function selectLookupResult(r) {
+  const replaced = otherPerson(p, r)
   p.last_name = r.last_name || ""
   p.first_name = r.first_name || ""
   p.sex = r.sex || null
@@ -124,7 +125,7 @@ function selectLookupResult(r) {
   // pick the category from it, and stands as 1 January of it in the date box
   // when nothing is typed there (or only an earlier pick's year was).
   p.birth_year = r.birth_year || null
-  if (!p.date_birth || birthFromYear.value) {
+  if (!p.date_birth || birthFromYear.value || replaced) {
     p.date_birth = birthDateFromYear(r.birth_year)
     birthFromYear.value = !!p.date_birth
     birthText.value = formatBirthInput(p.date_birth)
