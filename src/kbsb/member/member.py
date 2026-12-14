@@ -30,12 +30,12 @@ odoo_apikey = odoo_secrets["password"]
 tzone = get_setting("TZ_BRUSSELS")
 
 
-def _get_extra_asynclient() -> httpx.AsyncClient:
+def _get_extra_asyncclient() -> httpx.AsyncClient:
     # we need a separate httpx session so we don't interfere with the cookies
     # in the login httpx session
     # we make it a singleton by caching it in the functional attribute session
-    if not hasattr(_get_extra_asynclient, "session"):
-        _get_extra_asynclient.session = httpx.AsyncClient(  # type: ignore[attr-defined]
+    if not hasattr(_get_extra_asyncclient, "session"):
+        _get_extra_asyncclient.session = httpx.AsyncClient(  # type: ignore[attr-defined]
             base_url=odoo_url,
             timeout=httpx.Timeout(odoo_timeout),
             limits=httpx.Limits(
@@ -43,7 +43,7 @@ def _get_extra_asynclient() -> httpx.AsyncClient:
                 max_connections=odoo_conns,
             ),
         )
-    return _get_extra_asynclient.session  # type: ignore[attr-defined]
+    return _get_extra_asyncclient.session  # type: ignore[attr-defined]
 
 
 def _current_affiliation_year() -> int:
@@ -69,7 +69,7 @@ async def _club_id_of_partner(parent: Any) -> int:
         "Authorization": f"Bearer {odoo_apikey}",
         "Content-Type": "application/json",
     }
-    client = _get_extra_asynclient()
+    client = _get_extra_asyncclient()
     try:
         response = await client.post(
             url=f"{odoo_url}/json/2/res.partner/search_read",
@@ -125,7 +125,7 @@ async def mgmt_getmember(idmember: int | str) -> Member:
         "Authorization": f"Bearer {odoo_apikey}",
         "Content-Type": "application/json",
     }
-    client = _get_extra_asynclient()
+    client = _get_extra_asyncclient()
     try:
         response = await client.post(
             url=f"{odoo_url}/json/2/res.partner/search_read",
@@ -156,7 +156,9 @@ async def mgmt_getmember(idmember: int | str) -> Member:
         licence_g=False,
         locked=0,
         mobile=member["phone_sanitized"] or "",
-        nationalitybel=(member.get("x_studio_contact_nationality_id") or [0, ""])[1][0:3],
+        nationalitybel=(member.get("x_studio_contact_nationality_id") or [0, ""])[1][
+            0:3
+        ],
         nationalityfide=member["x_studio_contact_fidenat_id"][1][0:3],
         year_affiliation=member["x_studio_contact_affiliationyear"],
     )
@@ -210,7 +212,7 @@ async def anon_getclubmembers(idclub: int) -> list[AnonMember]:
         "Authorization": f"Bearer {odoo_apikey}",
         "Content-Type": "application/json",
     }
-    client = _get_extra_asynclient()
+    client = _get_extra_asyncclient()
     try:
         response = await client.post(
             url=f"{odoo_url}/json/2/res.partner/search_read",
@@ -278,7 +280,7 @@ async def mgmt_getclubmembers(idclub: int):
         "Authorization": f"Bearer {odoo_apikey}",
         "Content-Type": "application/json",
     }
-    client = _get_extra_asynclient()
+    client = _get_extra_asyncclient()
     try:
         response = await client.post(
             url=f"{odoo_url}/json/2/res.partner/search_read",
@@ -394,7 +396,7 @@ async def odoo_email2idbel(email: str, partner_id: int | None = None):
         "Authorization": f"Bearer {odoo_apikey}",
         "Content-Type": "application/json",
     }
-    client = _get_extra_asynclient()
+    client = _get_extra_asyncclient()
     try:
         response = await client.post(
             url=f"{odoo_url}/json/2/res.partner/search_read",
@@ -412,3 +414,129 @@ async def odoo_email2idbel(email: str, partner_id: int | None = None):
             return member["x_studio_contact_nationalid_int"]
     except httpx.RequestError:
         raise RdException()
+
+
+async def mgmt_allfields(idmember: int | str) -> dict:
+    """
+    retrieve all fields for a member in odoo
+    """
+    PARTNER_ID = 170632
+    payload = {
+        "ids": [PARTNER_ID],
+        # Omitting "fields" requests all readable fields on res.partner
+    }
+    headers = {
+        "X-Odoo-Database": odoo_db,
+        "Authorization": f"Bearer {odoo_apikey}",
+        "Content-Type": "application/json",
+    }
+    client = _get_extra_asyncclient()
+    try:
+        response = await client.post(
+            url=f"{odoo_url}/json/2/res.partner/read",
+            json=payload,
+            headers=headers,
+            timeout=5.0,  # 5-second timeout (default is 5.0)
+        )
+        members = response.json()
+    except httpx.RequestError:
+        raise RdException()
+    if not members:
+        logger.info(f"odoo_mgmt_interclubadmin: idmember {idmember} not found")
+        raise RdNotFound(description="MemberNotFound")
+    return members
+
+
+async def mgmt_interclubadmin(idmember: int | str, idclub: int | str) -> bool:
+    """
+    check if the member has interclub Admin rights in the club
+    """
+    try:
+        idmember = int(idmember)
+        idclub = int(idclub)
+    except ValueError:
+        logger.info(
+            f"odoo_mgmt_interclubadmin: invalid idmember {idmember} or idclub {idclub}"
+        )
+        return False
+    payload = {
+        "fields": [
+            "x_studio_contact_firstname",
+            "x_studio_contact_name",
+            "id",
+            "x_studio_contact_accessrights_ids",
+        ],
+        "domain": [
+            ["x_studio_contact_nationalid_int", "=", idmember],
+        ],
+    }
+    headers = {
+        "X-Odoo-Database": odoo_db,
+        "Authorization": f"Bearer {odoo_apikey}",
+        "Content-Type": "application/json",
+    }
+    client = _get_extra_asyncclient()
+    try:
+        response = await client.post(
+            url=f"{odoo_url}/json/2/res.partner/search_read",
+            json=payload,
+            headers=headers,
+            timeout=5.0,  # 5-second timeout (default is 5.0)
+        )
+        members = response.json()
+    except httpx.RequestError:
+        logger.info(
+            f"odoo_mgmt_interclubadmin: request error for idmember {idmember}, idclub {idclub}"
+        )
+        raise RdException()
+    member = members[0] if members else {}
+    # fetch the accessrights of the member
+    for ar in member.get("x_studio_contact_accessrights_ids", []):
+        logger.info(f"fetching right {ar}")
+        payload = {
+            "fields": [
+                "id",
+                "x_name",
+                "x_studio_pr_accessgroup_ids",
+                "x_studio_pr_accessoverride",
+                "x_studio_pr_club_id",
+                "x_studio_pr_partner_id",
+                "x_studio_pr_role_id",
+                "x_studio_pr_validationnote",
+            ],
+            "domain": [
+                ["id", "=", ar],
+            ],
+        }
+        headers = {
+            "X-Odoo-Database": odoo_db,
+            "Authorization": f"Bearer {odoo_apikey}",
+            "Content-Type": "application/json",
+        }
+        try:
+            response = await client.post(
+                url=f"{odoo_url}/json/2/x_partner_roles/search_read",
+                json=payload,
+                headers=headers,
+                timeout=5.0,  # 5-second timeout (default is 5.0)
+            )
+            rights = response.json()
+        except httpx.RequestError:
+            logger.info(
+                f"odoo_mgmt_interclubadmin: request error for idmember {idmember}, idclub {idclub}"
+            )
+            return False
+        rights = rights[0] if rights else {}
+        role = rights.get("x_studio_pr_role_id", [0, ""])
+        club = rights.get("x_studio_pr_club_id", [0, ""])
+        logger.info(f"role {role}, club {club}")
+        ln = len(club[1])
+        try:
+            clubcalc = int(club[1][ln - 4 : ln - 1])
+        except ValueError:
+            logger.info(
+                f"odoo_mgmt_interclubadmin: invalid club number {club} for idmember {idmember}, idclub {idclub}"
+            )
+        if role[1] == "Interclub Admin" and clubcalc == idclub:
+            return True
+    return False
