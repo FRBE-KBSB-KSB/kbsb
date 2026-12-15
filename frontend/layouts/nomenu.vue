@@ -1,6 +1,9 @@
 <script setup>
 useHead({
-  script: [{ src: "/js/redirect.js" }],
+  script: [
+    { innerHTML: 'window.__kbsbInitialSearch=window.location.search||"";' },
+    { src: "/js/redirect.js?v=2" },
+  ],
 });
 </script>
 

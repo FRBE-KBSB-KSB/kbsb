@@ -8,6 +8,15 @@ definePageMeta({
   layout: "nomenu",
 })
 
+useHead({
+  script: [
+    {
+      innerHTML:
+        'window.__kbsbInitialSearch=window.location.search||"";if(window.top===window.self){window.location.replace("https://tools.kbsb.cloud/tournament-registrations"+window.location.search+window.location.hash);}',
+    },
+  ],
+})
+
 const route = useRoute()
 
 const targetUrl = computed(() => {
