@@ -443,11 +443,11 @@ def odoo_session_client(partner_id=None):
 
 @pytest.mark.asyncio
 async def test_the_member_is_the_partner_of_the_session_not_whoever_shares_the_email():
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     lookup = AsyncMock(return_value=19833)
     with patch("kbsb.member.member.odoo_email2idbel", lookup):
-        number = await odoo_member_number(
+        number = await member_number(
             "family@example.org", odoo_session_client(183705), "sess"
         )
     assert number == 19833
@@ -456,11 +456,11 @@ async def test_the_member_is_the_partner_of_the_session_not_whoever_shares_the_e
 
 @pytest.mark.asyncio
 async def test_without_a_session_partner_a_single_email_match_is_used():
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     lookup = AsyncMock(return_value=19833)
     with patch("kbsb.member.member.odoo_email2idbel", lookup):
-        number = await odoo_member_number(
+        number = await member_number(
             "me@example.org", odoo_session_client(None), "sess"
         )
     assert number == 19833
@@ -469,19 +469,19 @@ async def test_without_a_session_partner_a_single_email_match_is_used():
 
 @pytest.mark.asyncio
 async def test_no_or_several_email_matches_is_a_refusal_not_a_server_error():
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     lookup = AsyncMock(side_effect=RuntimeError("Odoo search_read failed"))
     with (
         patch("kbsb.member.member.odoo_email2idbel", lookup),
         pytest.raises(RdNotAuthorized),
     ):
-        await odoo_member_number("me@example.org", odoo_session_client(None), "sess")
+        await member_number("me@example.org", odoo_session_client(None), "sess")
 
 
 @pytest.mark.asyncio
 async def test_odoo_failing_to_name_the_session_falls_back_to_the_email():
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     def broken(request):
         return httpx.Response(500, text="boom")
@@ -491,7 +491,7 @@ async def test_odoo_failing_to_name_the_session_falls_back_to_the_email():
     )
     lookup = AsyncMock(return_value=19833)
     with patch("kbsb.member.member.odoo_email2idbel", lookup):
-        assert await odoo_member_number("me@example.org", client, "sess") == 19833
+        assert await member_number("me@example.org", client, "sess") == 19833
 
 
 @pytest.mark.asyncio
@@ -499,43 +499,39 @@ async def test_a_session_partner_without_a_member_number_is_refused_not_searched
     # A parent without a membership logs in; the child's record carries the
     # parent's email. The email must not be searched, or the parent gets the
     # child's member token.
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     lookup = AsyncMock(side_effect=[False, 19833])
     with (
         patch("kbsb.member.member.odoo_email2idbel", lookup),
         pytest.raises(RdNotAuthorized),
     ):
-        await odoo_member_number(
-            "family@example.org", odoo_session_client(183705), "sess"
-        )
+        await member_number("family@example.org", odoo_session_client(183705), "sess")
     lookup.assert_awaited_once_with("family@example.org", partner_id=183705)
 
 
 @pytest.mark.asyncio
 async def test_a_session_partner_odoo_cannot_find_is_a_refusal_not_a_server_error():
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     lookup = AsyncMock(side_effect=RuntimeError("Odoo search_read failed"))
     with (
         patch("kbsb.member.member.odoo_email2idbel", lookup),
         pytest.raises(RdNotAuthorized),
     ):
-        await odoo_member_number(
-            "family@example.org", odoo_session_client(183705), "sess"
-        )
+        await member_number("family@example.org", odoo_session_client(183705), "sess")
 
 
 @pytest.mark.asyncio
 async def test_an_email_match_without_a_member_number_is_a_refusal():
-    from kbsb.member.member import odoo_member_number
+    from kbsb.member.member import member_number
 
     lookup = AsyncMock(return_value=False)
     with (
         patch("kbsb.member.member.odoo_email2idbel", lookup),
         pytest.raises(RdNotAuthorized),
     ):
-        await odoo_member_number("me@example.org", odoo_session_client(None), "sess")
+        await member_number("me@example.org", odoo_session_client(None), "sess")
 
 
 # -- the tournament dashboard login, with and without 2FA ---------------------
