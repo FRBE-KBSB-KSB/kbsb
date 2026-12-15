@@ -34,7 +34,9 @@ const iframeSrc = computed(() => {
     }
   }
   const qs = params.toString()
-  return `${TOOLS_ORIGIN}${props.path}${qs ? `?${qs}` : ""}`
+  if (qs) return `${TOOLS_ORIGIN}${props.path}?${qs}`
+  const initial = typeof window !== "undefined" ? window.__kbsbInitialSearch || window.location.search || "" : ""
+  return `${TOOLS_ORIGIN}${props.path}${initial}`
 })
 
 function onMessage(event) {
