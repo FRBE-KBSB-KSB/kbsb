@@ -40,8 +40,8 @@ UNUSED = {
 }
 
 # secrets read without a literal get_secret("name") in src/: inside reddevil
-# (mongodb), or through a variable (turnstile.py)
-READ_BY_LIBRARIES = {"mongodb", "salt", "turnstile"}
+# (mongodb)
+READ_BY_LIBRARIES = {"mongodb", "salt"}
 
 # the shape each secret must have: a function returning a problem or None
 SHAPES = {
@@ -60,8 +60,6 @@ SHAPES = {
         if isinstance(v, dict) and (v.get("url") or v.get("uri"))
         else "needs a url"
     ),
-    "turnstile": lambda v: None if isinstance(v, str) and v.strip() else "is empty",
-    "mailrelay": lambda v: None if isinstance(v, str) and v.strip() else "is empty",
     "eloserver": lambda v: None if isinstance(v, str) and v.strip() else "is empty",
     "jwt": lambda v: (
         None

@@ -154,14 +154,6 @@ SECRETS = {
         "name": "hetzner-api-master",
         "manager": "googletext",
     },
-    "turnstile": {
-        "name": "turnstile-secret",
-        "manager": "googletext",
-    },
-    "mailrelay": {
-        "name": "mail-relay-key",
-        "manager": "googletext",
-    },
     "incoming-server": {
         "name": "incoming-server",
         "manager": "googlejson",
@@ -180,10 +172,6 @@ TOKEN = {
     "algorithm": "HS256",
     "nocheck": False,
 }
-
-# Cloudflare Turnstile on the FIDE registration form (public site key, set in
-# app.yaml). Empty means Turnstile is off; see kbsb.fide.turnstile.
-TURNSTILE_SITEKEY = os.environ.get("TURNSTILE_SITEKEY", "").strip()
 
 TZ_BRUSSELS = zoneinfo.ZoneInfo("Europe/Brussels")
 

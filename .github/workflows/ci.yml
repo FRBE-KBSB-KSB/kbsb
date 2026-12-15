@@ -30,7 +30,7 @@ jobs:
           enable-cache: true
 
       # --locked fails if uv.lock is out of date with pyproject.toml; the
-      # vendored reddevil and zerotwocloud wheels come from libs/ (tool.uv.sources)
+      # vendored reddevil wheel comes from libs/ (tool.uv.sources)
       - name: Install dependencies
         run: uv sync --locked
 
