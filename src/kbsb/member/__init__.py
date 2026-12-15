@@ -15,9 +15,9 @@ from .md_member import (
 from .member import (
     anon_getclubmembers,
     anon_getmember,
+    member_number,
     mgmt_getclubmembers,
     mgmt_getmember,
-    mgmt_interclubadmin,
 )
 
 __all__ = [
@@ -31,7 +31,7 @@ __all__ = [
     "anon_getmember",
     "login",
     "login2FA",
+    "member_number",
     "mgmt_getclubmembers",
     "mgmt_getmember",
-    "mgmt_interclubadmin",
 ]

@@ -4,7 +4,6 @@ from typing import Any
 import httpx
 from reddevil.core import (
     RdException,
-    RdNotAuthorized,
     RdNotFound,
     get_secret,
     get_setting,

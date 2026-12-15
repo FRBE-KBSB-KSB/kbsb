@@ -366,7 +366,7 @@ def second_step(**changes):
 @pytest.mark.asyncio
 async def test_the_2fa_token_is_for_the_account_that_passed_the_password_step():
     member_number = AsyncMock(return_value=111)
-    with patch("kbsb.member.member.odoo_member_number", member_number):
+    with patch("kbsb.member.member.member_number", member_number):
         # the email the browser sends is somebody else's
         reply = await login2FA(
             second_step(email="victim@example.org"), odoo_2fa_client()
@@ -408,7 +408,7 @@ async def test_an_old_2fa_state_is_refused():
 @pytest.mark.asyncio
 async def test_a_wrong_2fa_code_gives_no_token():
     with (
-        patch("kbsb.member.member.odoo_member_number", AsyncMock(return_value=111)),
+        patch("kbsb.member.member.member_number", AsyncMock(return_value=111)),
         pytest.raises(RdNotAuthorized),
     ):
         await login2FA(second_step(), odoo_2fa_client(accepts=False))

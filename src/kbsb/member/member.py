@@ -4,9 +4,7 @@ from datetime import date, datetime
 import httpx
 from reddevil.core import (  # type: ignore[import-untyped]
     RdBadRequest,
-    RdException,
     RdNotAuthorized,
-    RdNotFound,
     get_setting,
 )
 
@@ -145,6 +143,7 @@ async def mgmt_getclubmembers(idclub: int):
         )
         for member, rating in zip(members, ratings)  # type: ignore
     ]
+
 
 async def member_number(
     email: str, odoo_client: httpx.AsyncClient, session_id: str
