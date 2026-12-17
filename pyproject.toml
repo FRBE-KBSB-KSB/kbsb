@@ -37,7 +37,6 @@ dependencies = [
     "toml>=0.10.2",
     "unidecode>=1.4.0",
     "uvicorn>=0.35.0",
-    "zerotwocloud",
 ]
 
 [dependency-groups]
@@ -73,5 +72,4 @@ env = [
 ]
 
 [tool.uv.sources]
-zerotwocloud = { path = "libs/zerotwocloud-0.2.0-py3-none-any.whl" }
 reddevil = { path = "libs/reddevil-4.0.4-py3-none-any.whl" }

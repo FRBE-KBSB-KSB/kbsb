@@ -136,38 +136,10 @@ from kbsb.interclubs import api_interclubs
 logger.info("loading api_member")
 from kbsb.member import api_member
 
-logger.info("loading api_oldsite")
-from kbsb.oldsite import api_oldsite
-
-logger.info("loading api_fide")
-from kbsb.fide import api_fide
-
-logger.info("loading api_national_elo_archive")
-from kbsb.national_elo_archive import api_national_elo_archive
-
-logger.info("loading api_players_fide")
-from kbsb.players_fide import api_players_fide
-
-logger.info("loading api_arbiters")
-from kbsb.arbiters import api_arbiters
-
-logger.info("loading api_tournament_registrations")
-from kbsb.tournament_registrations import api_tournament_registrations
-
-logger.info("loading api_zerotwocloud_mail")
-from zerotwocloud.mail import api as api_zerotwocloud_mail  # type: ignore[import-untyped]  # noqa: I001
-
 app.include_router(api_account.router)
 app.include_router(api_club.router)
 app.include_router(api_interclubs.router)
 app.include_router(api_member.router)
-app.include_router(api_oldsite.router)
-app.include_router(api_fide.router)
-app.include_router(api_national_elo_archive.router)
-app.include_router(api_players_fide.router)
-app.include_router(api_arbiters.router)
-app.include_router(api_tournament_registrations.router)
-app.include_router(api_zerotwocloud_mail.router)
 
 logger.info("Api's loaded")
 

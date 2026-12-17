@@ -60,7 +60,7 @@ async def api_login(
     """
     login by using the idnumber, return a JWT token
     """
-    from kbsb.fide.turnstile import client_ip
+    from kbsb.core.client_ip import client_ip
 
     try:
         return await login(ol, odoo_client, client_ip(request))
