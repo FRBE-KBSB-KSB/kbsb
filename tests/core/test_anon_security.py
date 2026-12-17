@@ -530,4 +530,4 @@ async def test_an_email_match_without_a_member_number_is_a_refusal():
         patch("kbsb.member.member.odoo_email2idbel", lookup),
         pytest.raises(RdNotAuthorized),
     ):
-        await odoo_member_number("me@example.org", odoo_session_client(None), "sess")
+        await member_number("me@example.org", odoo_session_client(None), "sess")
