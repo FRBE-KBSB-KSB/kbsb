@@ -43,6 +43,7 @@ from . import (
     anon_getICteams,
     clb_getICclub,
     clb_getICseries,
+    clb_isInterclubadmin,
     clb_saveICplanning,
     clb_saveICresults,
     clb_updateICplayers,
@@ -846,7 +847,7 @@ async def api_get_penalties_report(
 
 
 @router.get("/clb/interclubadmin/{idclub}/{idbel}", response_model=bool)
-async def api_verify_club_access(
+async def api_isInterclubAdmin(
     idclub: int,
     idbel: int,
     auth: HTTPAuthorizationCredentials = Depends(bearer_schema),
@@ -854,9 +855,9 @@ async def api_verify_club_access(
     """
     verifies if a user identified by token has access to a club role
     """
-
+    logger.info("isInterclubAdmin endpoint reached")
     try:
-        idmember = validate_membertoken(auth)
+        idmember = int(validate_membertoken(auth))
         return await clb_isInterclubadmin(idclub=idclub, idmember=idmember, idbel=idbel)
     except RdException as e:
         raise HTTPException(status_code=e.status_code, detail=e.description)

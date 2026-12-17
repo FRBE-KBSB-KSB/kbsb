@@ -1,16 +1,16 @@
-import axios from "axios"
-import accounts from "@/api/accounts"
-import arbiters from "@/api/arbiters"
-import national_elo_archive from "@/api/national_elo_archive"
-import club from "@/api/club"
-import fide from "@/api/fide"
-import interclub from "@/api/interclub"
-import member from "@/api/member"
-import players_fide from "@/api/players_fide"
-import test from "@/api/test"
-import tournament_registrations from "@/api/tournament_registrations"
+import axios from "axios";
+import accounts from "@/api/accounts";
+import arbiters from "@/api/arbiters";
+import national_elo_archive from "@/api/national_elo_archive";
+import club from "@/api/club";
+import fide from "@/api/fide";
+import interclub from "@/api/interclub";
+import member from "@/api/member";
+import players_fide from "@/api/players_fide";
+import test from "@/api/test";
+import tournament_registrations from "@/api/tournament_registrations";
 
-axios.defaults.withCredentials = true
+axios.defaults.withCredentials = true;
 
 const error_messages = {
   401: "Authentication required",
@@ -23,14 +23,14 @@ const error_messages = {
   Forbidden: "Permission denied",
   WrongUsernamePasswordCombination:
     "Wrong combination of username and password",
-}
+};
 
 axios.interceptors.response.use(
   (response) => {
     return Promise.resolve({
       data: response.data,
       headers: response.headers,
-    })
+    });
   },
   (error) => {
     if (error.response) {
@@ -43,9 +43,9 @@ axios.interceptors.response.use(
       // way to tell why. error_messages has no 400 entry either, so the
       // final fallback covers that gap too instead of leaving `message`
       // undefined.
-      const detail = error.response.data.detail
-      const backendMessage = error.response.data.message
-      console.info("backend Axios", error.response.status)
+      const detail = error.response.data.detail;
+      const backendMessage = error.response.data.message;
+      console.info("backend Axios", error.response.status);
       return Promise.reject({
         code: error.response.status,
         // Stable, language-independent machine code for callers that need
@@ -62,22 +62,22 @@ axios.interceptors.response.use(
           backendMessage ||
           error_messages[error.response.status] ||
           `Request failed (${error.response.status})`,
-      })
+      });
     }
     if (error.request) {
-      console.warn("Axios", "No response received")
+      console.warn("Axios", "No response received");
       return Promise.reject({
         code: 600,
         message: error_messages[600],
-      })
+      });
     }
-    console.warn("Axios", "No request sent", error.message)
+    console.warn("Axios", "No request sent", error.message);
     return Promise.reject({
       code: 700,
       message: error_messages[700],
-    })
-  }
-)
+    });
+  },
+);
 
 const factories = {
   accounts,
@@ -90,21 +90,21 @@ const factories = {
   players_fide,
   test,
   tournament_registrations,
-}
+};
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const runtimeConfig = useRuntimeConfig()
-  axios.defaults.baseURL = runtimeConfig.public.apiUrl
-  
+  const runtimeConfig = useRuntimeConfig();
+  axios.defaults.baseURL = runtimeConfig.public.apiUrl;
+
   return {
     provide: {
       backend: async function (fact, method, options) {
-        const f = factories[fact][method]
+        const f = factories[fact][method];
         if (!f) {
-          console.log("$backend method not existing", fact, method)
+          console.log("$backend method not existing", fact, method);
         }
-        return await f(options)
+        return await f(options);
       },
     },
-  }
-})
+  };
+});

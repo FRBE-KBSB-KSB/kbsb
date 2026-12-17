@@ -7,10 +7,10 @@ import { storeToRefs } from "pinia"
 
 // communication
 defineExpose({ setup })
-const idstore = useIdtokenStore()
-const { token: idtoken } = storeToRefs(idstore)
+const tokenstore = useIdtokenStore()
 const idbelstore = useIdbelStore()
-const { idbel: idn } = storeToRefs(idbelstore)
+const { token } = storeToRefs(tokenstore)
+const { idbel } = storeToRefs(idbelstore)
 const { $backend } = useNuxtApp()
 const { t } = useI18n()
 
@@ -38,7 +38,7 @@ const overwriteDialog = ref(false)
 
 // methods alphabetically
 
-async function calcstatus() {
+async function calcStatus() {
   // we have the following status
   // - open
   // - closed
@@ -84,7 +84,7 @@ async function calcstatus() {
   getICSeries()
 }
 
-function calc_points(enc) {
+function calcPoints(enc) {
   let bphome = 0
   let bpvisit = 0
   let allfilled = true
@@ -131,17 +131,17 @@ function calc_points(enc) {
 }
 
 async function checkAccess() {
-  let reply
-  if (!idtoken.value) return false
+  if (!token.value || !idclub.value) return false
   showLoading(true)
   try {
-    reply = await $backend("club", "verify_club_access", {
-      idclub: icclub.value.idclub,
-      role: "InterclubAdmin,InterclubCaptain",
-      token: idtoken.value,
+    await $backend("interclub", "interclubadmin", {
+      idclub: idclub.value,
+      idbel: idbel.value,
+      token: token.value,
     })
     return true
   } catch (error) {
+    rsl_status.value = "noaccess"
     return false
   } finally {
     showLoading(false)
@@ -222,7 +222,7 @@ async function getICSeries() {
     reply = await $backend("interclub", "clb_getICseries", {
       round: round,
       idclub: idclub.value,
-      token: idtoken.value,
+      token: token.value,
     })
   } catch (error) {
     if (error.code == 401) {
@@ -285,7 +285,7 @@ function readICSeries() {
             if (g.idnumber_home == 0) g.idnumber_home = null
             if (g.idnumber_visit == 0) g.idnumber_visit = null
           })
-          calc_points(tr)
+          calcPoints(tr)
           tra.push(tr)
         }
       }
@@ -300,7 +300,7 @@ async function saveResults(tr) {
   try {
     showLoading(true)
     reply = await $backend("interclub", "clb_saveICresults", {
-      token: idtoken.value,
+      token: token.value,
       results: [tr],
     })
     overwriteDialog.value = false
@@ -325,17 +325,17 @@ async function setup(icclub_, round_, icdata_) {
   showSnackbar = refsnackbar.value.showSnackbar
   showLoading = refloading.value.showLoading
   icclub.value = icclub_
+  idclub.value = icclub_.idclub
   round = round_
   icdata = icdata_
-  idclub.value = icclub_.idclub
-  await calcstatus()
+  await calcStatus()
 }
 
 async function sign(tr, who) {
   const home = who == "home"
   const clb = home ? tr.icclub_home : tr.icclub_visit
   const plinpll = (playerlist_buffer.value[clb] || []).some(
-    (p) => p.idnumber == idn.value,
+    (p) => p.idnumber == idn.value
   )
   if (!plinpll && idn.value < 200000) {
     console.error(home ? "idn not in club home" : "idn not in club visit")
@@ -411,7 +411,7 @@ async function sign(tr, who) {
                   :items="resultchoices"
                   density="compact"
                   :hide-details="true"
-                  @update:model-value="calc_points(tr)"
+                  @update:model-value="calcPoints(tr)"
                 />
               </v-col>
               <v-col cols="4">

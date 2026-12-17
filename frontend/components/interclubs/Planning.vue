@@ -2,12 +2,16 @@
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useIdtokenStore } from "@/store/idtoken"
+import { useIdbelStore } from "@/store/idbel"
 import { storeToRefs } from "pinia"
 
 // communication
 defineExpose({ setup })
-const idstore = useIdtokenStore()
-const { token: idtoken } = storeToRefs(idstore)
+const tokenstore = useIdtokenStore()
+const idbelstore = useIdbelStore()
+const { token } = storeToRefs(tokenstore)
+const { idbel } = storeToRefs(idbelstore)
+
 const { $backend } = useNuxtApp()
 const { t } = useI18n()
 
@@ -38,7 +42,7 @@ let icdata = {}
 const validationdialog = ref(false)
 const validationerrors = ref([])
 
-async function calcstatus() {
+async function calcStatus() {
   // we have the following status
   // - open
   // - closed
@@ -76,18 +80,17 @@ async function calcstatus() {
 }
 
 async function checkAccess() {
-  let reply
-  if (!idtoken.value) return false
+  if (!token.value || !idclub) return false
   showLoading(true)
   try {
-    reply = await $backend("club", "verify_club_access", {
-      idclub: icclub.value.idclub,
-      role: "InterclubAdmin,InterclubCaptain",
-      token: idtoken.value,
+    await $backend("interclub", "interclubadmin", {
+      idclub: idclub.value,
+      idbel: idbel.value,
+      token: token.value,
     })
     return true
   } catch (error) {
-    showSnackbar(t("icn.perm_denied"))
+    pln_status.value = "noaccess"
     return false
   } finally {
     showLoading(false)
@@ -106,23 +109,34 @@ function clubLabel(pairingnr, s) {
 }
 
 async function getICseries() {
-  let reply
+  if (!round || (round < 1 && round > 11)) {
+    icseries.value = []
+    icplanning.value = {}
+    readICplanning()
+    return
+  }
   showLoading(true)
+  console.log("getting ICseries")
   try {
-    reply = await $backend("interclub", "clb_getICseries", {
+    let reply = await $backend("interclub", "clb_getICseries", {
       round: round,
       idclub: idclub.value,
-      token: idtoken.value,
+      token: token.value,
     })
+    console.log("got icseries")
+    icseries.value = reply.data
   } catch (error) {
+    console.error(error)
     if (error.code == 401) {
       showSnackbar("Access denied")
+    } else {
+      showSnackbar("Getting planning data failed")
     }
     return
   } finally {
     showLoading(false)
   }
-  icseries.value = reply.data
+
   icplanning.value = {
     round,
     idclub: idclub.value,
@@ -237,13 +251,14 @@ async function savePlanning() {
 }
 
 async function setup(icclub_, round_, icdata_) {
+  console.log("setup planning")
   showSnackbar = refsnackbar.value.showSnackbar
   showLoading = refloading.value.showLoading
   icclub.value = icclub_
   idclub.value = icclub_.idclub
   icdata = icdata_
   round = parseInt(round_)
-  await calcstatus()
+  await calcStatus()
 }
 
 async function validatePlanning() {

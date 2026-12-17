@@ -3,7 +3,6 @@ import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useIdtokenStore } from "@/store/idtoken"
 import { useIdbelStore } from "@/store/idbel"
-
 import { storeToRefs } from "pinia"
 
 // communication
@@ -94,7 +93,7 @@ function calc_period() {
   })
 }
 
-async function calc_status() {
+async function calcStatus() {
   // we have the following status
   // - open
   // - closed
@@ -456,7 +455,7 @@ async function setup(icclub_, icdata_) {
   if (icdata_.playerlist_data) {
     icdata = icdata_
     calc_period()
-    await calc_status()
+    await calcStatus()
     readICclub()
     await getClubMembers()
     checkImport()

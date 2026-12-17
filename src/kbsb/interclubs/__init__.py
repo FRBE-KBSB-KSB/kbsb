@@ -57,6 +57,7 @@ from .md_elo import (
 )
 
 from .helpers import load_icdata, ptable12, ptable10
+from .access import clb_isInterclubadmin
 from .icclubs import (
     anon_getICteams,
     anon_getICclub,
@@ -181,6 +182,7 @@ __all__ = [
     "anon_get_xlsplayerlist",
     "clb_getICclub",
     "clb_getICseries",
+    "clb_isInterclubadmin",
     "clb_saveICplanning",
     "clb_saveICresults",
     "clb_updateICplayers",

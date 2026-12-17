@@ -30,7 +30,7 @@ const { $backend } = useNuxtApp()
 const { token } = storeToRefs(idtokenstore)
 
 // data model
-const tab = ref("registration")
+const tab = ref("results")
 const refregistration = ref(null)
 const refplanning = ref(null)
 const refplayerlist = ref(null)
@@ -51,7 +51,7 @@ function calcPhase() {
     phase.value = route.query.phase
     if (phase.value == "registration") {
       tab.value = "registration"
-      changedTab()
+      updateInnerWindow()
     }
     return
   }
@@ -64,7 +64,7 @@ function calcPhase() {
   ) {
     phase.value = "registration"
     tab.value = "registration"
-    changedTab()
+    updateInnerWindow()
     return
   }
   if (start_registration.valueOf() > today.valueOf()) {
@@ -77,26 +77,6 @@ function calcPhase() {
 function changeDialogCounter(i) {
   dialogcounter += i
   waitingdialog.value = dialogcounter > 0
-}
-
-function changedTab() {
-  switch (tab.value) {
-    case "planning":
-      refplanning.value.setup(icclub.value, round.value, icdata.value)
-      break
-    case "playerlist":
-      refplayerlist.value.setup(icclub.value, icdata.value)
-      break
-    case "registration":
-      refregistration.value.setup(icclub.value, icdata.value, locale.value)
-      break
-    case "results":
-      refresults.value.setup(icclub.value, round.value, icdata.value)
-      break
-    case "venues":
-      refvenues.value.setup(icclub.value, icdata.value)
-      break
-  }
 }
 
 function checkAuth() {
@@ -146,7 +126,7 @@ async function getClubDetails() {
     return
   } finally {
     changeDialogCounter(-1)
-    changedTab()
+    updateInnerWindow()
   }
 }
 
@@ -183,6 +163,27 @@ async function selectClub() {
   await getClubDetails()
 }
 
+function updateInnerWindow() {
+  console.log("updating inner window")
+  switch (tab.value) {
+    case "planning":
+      refplanning.value.setup(icclub.value, round.value, icdata.value)
+      break
+    case "playerlist":
+      refplayerlist.value.setup(icclub.value, icdata.value)
+      break
+    case "registration":
+      refregistration.value.setup(icclub.value, icdata.value, locale.value)
+      break
+    case "results":
+      refresults.value.setup(icclub.value, round.value, icdata.value)
+      break
+    case "venues":
+      refvenues.value.setup(icclub.value, icdata.value)
+      break
+  }
+}
+
 // startup
 
 onMounted(async () => {
@@ -194,7 +195,7 @@ onMounted(async () => {
   await processICdata()
   calcPhase()
   getClubs()
-  changedTab()
+  updateInnerWindow()
 })
 
 definePageMeta({
@@ -240,7 +241,7 @@ definePageMeta({
               v-model="round"
               :items="ic_rounds"
               :label="t('Round')"
-              @update:model-value="changedTab"
+              @update:model-value="updateInnerWindow"
             >
             </VSelect>
           </v-col>
@@ -249,7 +250,7 @@ definePageMeta({
     </v-card>
     <h3 class="my-2">{{ t("Selected club") }}: {{ icclub.idclub }} {{ icclub.name }}</h3>
     <div class="elevation-2">
-      <v-tabs v-model="tab" color="green" @update:modelValue="changedTab">
+      <v-tabs v-model="tab" color="green" @update:modelValue="updateInnerWindow">
         <v-tab v-if="phase == 'started'" value="results">{{ t("Results") }}</v-tab>
         <v-tab v-if="phase == 'started'" value="planning">{{ t("Planning") }}</v-tab>
         <v-tab v-if="phase == 'started'" value="playerlist">{{ t("Player list") }}</v-tab>
@@ -258,7 +259,7 @@ definePageMeta({
         }}</v-tab>
         <v-tab value="venues">{{ t("icn.ven_1") }}</v-tab>
       </v-tabs>
-      <v-window v-model="tab" @update:modelValue="changedTab" :touch="false">
+      <v-window v-model="tab" @update:modelValue="updateInnerWindow" :touch="false">
         <v-window-item :eager="true" value="results">
           <Results ref="refresults" />
         </v-window-item>
