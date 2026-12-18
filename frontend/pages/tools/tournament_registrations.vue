@@ -8,6 +8,15 @@ definePageMeta({
   layout: "nomenu",
 })
 
+useHead({
+  script: [
+    {
+      innerHTML:
+        'window.__kbsbInitialSearch=window.location.search||"";if(window.top===window.self){window.location.replace("https://tools.kbsb.cloud/tournament-registrations"+window.location.search+window.location.hash);}',
+    },
+  ],
+})
+
 const route = useRoute()
 
 const targetUrl = computed(() => {
@@ -22,12 +31,15 @@ const targetUrl = computed(() => {
     }
   }
   const qs = params.toString()
-  return `${TARGET_BASE}${qs ? `?${qs}` : ""}`
+  if (qs) return `${TARGET_BASE}?${qs}`
+  const initial = typeof window !== "undefined" ? window.__kbsbInitialSearch || window.location.search || "" : ""
+  return `${TARGET_BASE}${initial}`
 })
 
 onMounted(() => {
   if (typeof window === "undefined") return
-  const dest = `${TARGET_BASE}${window.location.search || ""}`
+  const search = window.__kbsbInitialSearch || window.location.search || ""
+  const dest = `${TARGET_BASE}${search}${window.location.hash || ""}`
   if (window.top === window.self) {
     window.location.replace(dest)
   }
