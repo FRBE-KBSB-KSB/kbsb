@@ -15,7 +15,7 @@ after (against the live site; read-only):
   - the home page, a public interclub page and a public API answer
   - a forged admin token is refused on the account routes (401)
   - a superuser login with a wrong password is refused (401), not a 500
-  - /openapi.json is not served (404)
+  - /openapi.json is served publicly (200)
 
 Prints what it checks, never a secret's value. Exits 1 when anything fails,
 which stops `poe deploy` before the upload (before) or flags it (after).
@@ -191,7 +191,7 @@ def check_live() -> None:
         status(
             "GET", "/api/v1/interclubs/anon/icstandings?idclub=190", 200, "public API"
         )
-        status("GET", "/openapi.json", 404, "API description not served")
+        status("GET", "/openapi.json", 200, "API description served")
 
         forged = ".".join(
             [
