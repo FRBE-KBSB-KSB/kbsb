@@ -2,12 +2,15 @@
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useIdtokenStore } from "@/store/idtoken"
+import { useIdbelStore } from "@/store/idbel"
 import { storeToRefs } from "pinia"
 
 // communication
 defineExpose({ setup })
 const tokenstore = useIdtokenStore()
+const idbelstore = useIdbelStore()
 const { token } = storeToRefs(tokenstore)
+const { idbel } = storeToRefs(idbelstore)
 const { $backend } = useNuxtApp()
 const { t } = useI18n()
 
@@ -90,7 +93,7 @@ function calc_period() {
   })
 }
 
-async function calc_status() {
+async function calcStatus() {
   // we have the following status
   // - open
   // - closed
@@ -174,9 +177,9 @@ async function checkAccess() {
   if (!token.value || !idclub) return false
   showLoading(true)
   try {
-    await $backend("club", "verify_club_access", {
+    await $backend("interclub", "interclubadmin", {
       idclub: idclub,
-      role: "InterclubAdmin,InterclubCaptain",
+      idbel: idbel.value,
       token: token.value,
     })
     return true
@@ -452,7 +455,7 @@ async function setup(icclub_, icdata_) {
   if (icdata_.playerlist_data) {
     icdata = icdata_
     calc_period()
-    await calc_status()
+    await calcStatus()
     readICclub()
     await getClubMembers()
     checkImport()

@@ -43,6 +43,7 @@ from . import (
     anon_getICteams,
     clb_getICclub,
     clb_getICseries,
+    clb_isInterclubadmin,
     clb_saveICplanning,
     clb_saveICresults,
     clb_updateICplayers,
@@ -839,6 +840,29 @@ async def api_get_penalties_report(
         raise HTTPException(status_code=e.status_code, detail=e.description)
     except Exception:
         logger.exception("failed api get penalties report")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+
+
+# check interclub admin access
+
+
+@router.get("/clb/interclubadmin/{idclub}/{idbel}", response_model=bool)
+async def api_isInterclubAdmin(
+    idclub: int,
+    idbel: int,
+    auth: HTTPAuthorizationCredentials = Depends(bearer_schema),
+):
+    """
+    verifies if a user identified by token has access to a club role
+    """
+    logger.info("isInterclubAdmin endpoint reached")
+    try:
+        idmember = int(validate_membertoken(auth))
+        return await clb_isInterclubadmin(idclub=idclub, idmember=idmember, idbel=idbel)
+    except RdException as e:
+        raise HTTPException(status_code=e.status_code, detail=e.description)
+    except Exception:
+        logger.exception("failed api call verify_club_access")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 

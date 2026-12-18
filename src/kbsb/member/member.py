@@ -1,49 +1,28 @@
 import logging
 from datetime import date, datetime
-from typing import Any
 
 import httpx
 from reddevil.core import (  # type: ignore[import-untyped]
     RdBadRequest,
-    RdException,
     RdNotAuthorized,
-    RdNotFound,
-    get_secret,
     get_setting,
 )
 
 from kbsb.core.eloserver import get_fideelo, get_fideelos
+from kbsb.core.odoo import (
+    odoo_club_id_of_partner,
+    odoo_email2idbel,
+    odoo_getclubmembers,
+    odoo_getmember,
+    odoo_session_partner_id,
+)
 
 from . import AnonMember, Member
 
 logger = logging.getLogger(__name__)
 
 token_settings = get_setting("TOKEN")
-odoo_params = get_setting("ODOO_CONNECTION_PARAMETERS")
-odoo_url = odoo_params["url"]
-odoo_db = odoo_params["db"]
-odoo_timeout = odoo_params["timeout"]
-odoo_keepalive = odoo_params["max_keepalive"]
-odoo_conns = odoo_params["max_connections"]
-odoo_secrets = get_secret("odoo")
-odoo_apikey = odoo_secrets["password"]
 tzone = get_setting("TZ_BRUSSELS")
-
-
-def _get_extra_asynclient() -> httpx.AsyncClient:
-    # we need a separate httpx session so we don't interfere with the cookies
-    # in the login httpx session
-    # we make it a singleton by caching it in the functional attribute session
-    if not hasattr(_get_extra_asynclient, "session"):
-        _get_extra_asynclient.session = httpx.AsyncClient(  # type: ignore[attr-defined]
-            base_url=odoo_url,
-            timeout=httpx.Timeout(odoo_timeout),
-            limits=httpx.Limits(
-                max_keepalive_connections=odoo_keepalive,
-                max_connections=odoo_conns,
-            ),
-        )
-    return _get_extra_asynclient.session  # type: ignore[attr-defined]
 
 
 def _current_affiliation_year() -> int:
@@ -52,40 +31,6 @@ def _current_affiliation_year() -> int:
     if today.month >= 9:
         year += 1
     return year
-
-
-async def _club_id_of_partner(parent: Any) -> int:
-    """
-    The club number of the club a member belongs to. A member points to its club
-    through parent_id (a [id, name] pair); the number is a field of the club's
-    own partner record. Odoo used to carry it on the member as well
-    (x_studio_contact_clubid_link), which no longer exists.
-    """
-    if not parent:
-        return 0
-    parent_id = parent[0] if isinstance(parent, list | tuple) else parent
-    headers = {
-        "X-Odoo-Database": odoo_db,
-        "Authorization": f"Bearer {odoo_apikey}",
-        "Content-Type": "application/json",
-    }
-    client = _get_extra_asynclient()
-    try:
-        response = await client.post(
-            url=f"{odoo_url}/json/2/res.partner/search_read",
-            json={
-                "domain": [["id", "=", parent_id]],
-                "fields": ["x_studio_contact_clubid"],
-            },
-            headers=headers,
-            timeout=5.0,
-        )
-        clubs = response.json()
-    except httpx.RequestError:
-        raise RdException()
-    if not isinstance(clubs, list) or not clubs:
-        return 0
-    return clubs[0].get("x_studio_contact_clubid") or 0
 
 
 async def mgmt_getmember(idmember: int | str) -> Member:
@@ -98,48 +43,7 @@ async def mgmt_getmember(idmember: int | str) -> Member:
     except ValueError:
         logger.info(f"odoo_mgmt_getmember: invalid idmember {idmember}")
         raise RdBadRequest(description="InvalidMemberID")
-    payload = {
-        "fields": [
-            "email_normalized",
-            "id",
-            "phone_sanitized",
-            "x_studio_contact_affiliationyear",
-            "x_studio_contact_birthday_date",
-            "parent_id",
-            "x_studio_contact_fideid_int",
-            "x_studio_contact_fidenat_id",
-            "x_studio_contact_fidetitle",
-            "x_studio_contact_firstname",
-            "x_studio_contact_gender",
-            "x_studio_contact_name",
-            "x_studio_contact_nationalid_int",
-            "x_studio_contact_nationality_id",
-            "x_studio_contact_nationalfederation",
-        ],
-        "domain": [
-            ["x_studio_contact_nationalid_int", "=", idmember],
-        ],
-    }
-    headers = {
-        "X-Odoo-Database": odoo_db,
-        "Authorization": f"Bearer {odoo_apikey}",
-        "Content-Type": "application/json",
-    }
-    client = _get_extra_asynclient()
-    try:
-        response = await client.post(
-            url=f"{odoo_url}/json/2/res.partner/search_read",
-            json=payload,
-            headers=headers,
-            timeout=5.0,  # 5-second timeout (default is 5.0)
-        )
-        members = response.json()
-    except httpx.RequestError:
-        raise RdException()
-    if not members:
-        logger.info(f"odoo_mgmt_getmember: idmember {idmember} not found")
-        raise RdNotFound(description="MemberNotFound")
-    member: dict[str, Any] = members[0]  # type: ignore
+    member = await odoo_getmember(idmember)
     return Member(
         birthdate=member["x_studio_contact_birthday_date"],
         date_affiliation=date(_current_affiliation_year(), 1, 1),
@@ -149,14 +53,16 @@ async def mgmt_getmember(idmember: int | str) -> Member:
         fidetitle=member["x_studio_contact_fidetitle"] or "",
         first_name=member["x_studio_contact_firstname"],
         gender=member["x_studio_contact_gender"],
-        idclub=await _club_id_of_partner(member.get("parent_id")),
+        idclub=await odoo_club_id_of_partner(member.get("parent_id")),
         idfide=member["x_studio_contact_fideid_int"],
         idnumber=idmember,
         last_name=member["x_studio_contact_name"],
         licence_g=False,
         locked=0,
         mobile=member["phone_sanitized"] or "",
-        nationalitybel=(member.get("x_studio_contact_nationality_id") or [0, ""])[1][0:3],
+        nationalitybel=(member.get("x_studio_contact_nationality_id") or [0, ""])[1][
+            0:3
+        ],
         nationalityfide=member["x_studio_contact_fidenat_id"][1][0:3],
         year_affiliation=member["x_studio_contact_affiliationyear"],
     )
@@ -184,48 +90,8 @@ async def anon_getclubmembers(idclub: int) -> list[AnonMember]:
     get all members currently affiliated to a club represented by idclub
     fetch per member the fiderating
     """
-    payload = {
-        "domain": [
-            ["parent_id.x_studio_contact_clubid", "=", idclub],
-            ["x_studio_contact_affiliationyear", "=", _current_affiliation_year()],
-        ],
-        "fields": [
-            "email_normalized",
-            "id",
-            "phone_sanitized",
-            "x_studio_contact_affiliationyear",
-            "x_studio_contact_birthday_date",
-            "x_studio_contact_fideid_int",
-            "x_studio_contact_fidenat_id",
-            "x_studio_contact_fidetitle",
-            "x_studio_contact_firstname",
-            "x_studio_contact_gender",
-            "x_studio_contact_name",
-            "x_studio_contact_nationalid_int",
-            "x_studio_contact_nationalfederation",
-        ],
-    }
-    headers = {
-        "X-Odoo-Database": odoo_db,
-        "Authorization": f"Bearer {odoo_apikey}",
-        "Content-Type": "application/json",
-    }
-    client = _get_extra_asynclient()
-    try:
-        response = await client.post(
-            url=f"{odoo_url}/json/2/res.partner/search_read",
-            json=payload,
-            headers=headers,
-            timeout=5.0,  # 5-second timeout (default is 5.0)
-        )
-        members = response.json()
-    except httpx.RequestError:
-        raise RdException()
-    if not members:
-        return []
-    # get the ratings of all members
+    members = await odoo_getclubmembers(idclub, _current_affiliation_year())
     ratings = await get_fideelos(m["x_studio_contact_nationalid_int"] for m in members)
-
     return [
         AnonMember(
             birthyear=date.fromisoformat(member["x_studio_contact_birthday_date"]).year
@@ -252,47 +118,7 @@ async def mgmt_getclubmembers(idclub: int):
     """
     identical to anon_getclunmbers but for the mgmt
     """
-    payload = {
-        "domain": [
-            ["parent_id.x_studio_contact_clubid", "=", idclub],
-            ["x_studio_contact_affiliationyear", "=", _current_affiliation_year()],
-        ],
-        "fields": [
-            "email_normalized",
-            "id",
-            "phone_sanitized",
-            "x_studio_contact_affiliationyear",
-            "x_studio_contact_birthday_date",
-            "x_studio_contact_fideid_int",
-            "x_studio_contact_fidenat_id",
-            "x_studio_contact_fidetitle",
-            "x_studio_contact_firstname",
-            "x_studio_contact_gender",
-            "x_studio_contact_name",
-            "x_studio_contact_nationalid_int",
-            "x_studio_contact_nationalfederation",
-        ],
-    }
-    headers = {
-        "X-Odoo-Database": odoo_db,
-        "Authorization": f"Bearer {odoo_apikey}",
-        "Content-Type": "application/json",
-    }
-    client = _get_extra_asynclient()
-    try:
-        response = await client.post(
-            url=f"{odoo_url}/json/2/res.partner/search_read",
-            json=payload,
-            headers=headers,
-            timeout=5.0,
-        )
-        members = response.json()
-    except httpx.RequestError:
-        raise RdException()
-
-    if not members:
-        return []
-    # get the ratings of all members
+    members = await odoo_getclubmembers(idclub, _current_affiliation_year())
     ratings = await get_fideelos(m["x_studio_contact_nationalid_int"] for m in members)
     return [
         Member(  # type: ignore
@@ -319,30 +145,7 @@ async def mgmt_getclubmembers(idclub: int):
     ]
 
 
-async def odoo_session_partner_id(
-    odoo_client: httpx.AsyncClient, session_id: str
-) -> int | None:
-    """
-    The Odoo partner the given (just authenticated) web session belongs to, or
-    None when Odoo does not say. This is who actually passed the login, which an
-    email address cannot tell: members of one family often share one.
-    """
-    if not session_id:
-        return None
-    try:
-        response = await odoo_client.post(
-            "/web/session/get_session_info",
-            json={"jsonrpc": "2.0", "method": "call", "params": {}},
-            headers={"Cookie": f"session_id={session_id}"},
-        )
-        result = response.json().get("result") or {}
-    except (httpx.RequestError, ValueError):
-        return None
-    partner_id = result.get("partner_id")
-    return partner_id if isinstance(partner_id, int) and partner_id > 0 else None
-
-
-async def odoo_member_number(
+async def member_number(
     email: str, odoo_client: httpx.AsyncClient, session_id: str
 ) -> int:
     """
@@ -370,45 +173,3 @@ async def odoo_member_number(
             logger.info("session partner has no member number, login refused")
         raise RdNotAuthorized(description="MemberNotFoundForThisLogin")
     return idbel
-
-
-async def odoo_email2idbel(email: str, partner_id: int | None = None):
-    """
-    obtain the idbel from the email using the session linked to the APIkey,
-    or from the partner when that is known (then the email is not used)
-    """
-    payload = {
-        "fields": [
-            "name",
-            "email_normalized",
-            "x_studio_contact_nationalid_int",
-        ],
-        "domain": (
-            [["id", "=", partner_id]]
-            if partner_id is not None
-            else [["email", "=", email]]
-        ),
-    }
-    headers = {
-        "X-Odoo-Database": odoo_db,
-        "Authorization": f"Bearer {odoo_apikey}",
-        "Content-Type": "application/json",
-    }
-    client = _get_extra_asynclient()
-    try:
-        response = await client.post(
-            url=f"{odoo_url}/json/2/res.partner/search_read",
-            json=payload,
-            headers=headers,
-            timeout=5.0,
-        )
-        results = response.json()
-        if len(results) != 1:
-            logger.info(f"search_read results={results}")
-            raise RuntimeError("Odoo search_read failed")
-        else:
-            member = results[0]
-            logger.debug(f"email2idbel: {member}")
-            return member["x_studio_contact_nationalid_int"]
-    except httpx.RequestError:
-        raise RdException()

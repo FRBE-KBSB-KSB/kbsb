@@ -2,12 +2,15 @@
 import { ref, computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useIdtokenStore } from "@/store/idtoken"
+import { useIdbelStore } from "@/store/idbel"
 import { storeToRefs } from "pinia"
 
 // communication
 defineExpose({ setup })
-const idstore = useIdtokenStore()
-const { token: idtoken } = storeToRefs(idstore)
+const tokenstore = useIdtokenStore()
+const idbelstore = useIdbelStore()
+const { token } = storeToRefs(tokenstore)
+const { idbel } = storeToRefs(idbelstore)
 const { $backend } = useNuxtApp()
 const { t } = useI18n()
 
@@ -33,7 +36,8 @@ const empty_venue = {
 const venues = ref([])
 const ven_status = ref("closed")
 const modifying = ref(false)
-let icclub = {}
+const icclub = ref({})
+const idclub = ref(0)
 let icdata = {}
 
 function addVenue() {
@@ -43,17 +47,17 @@ function addVenue() {
 async function cancel() {
   modifying.value = false
   await getICVenues()
-  calcstatus()
+  calcStatus()
 }
 
-function calcstatus() {
+function calcStatus() {
   // we have the following status
   // - open
   // - closed
   // - noclub
   // - editing
   // - noaccess
-  if (!icclub.idclub) {
+  if (!idclub.value) {
     ven_status.value = "noclub"
     return
   }
@@ -65,19 +69,17 @@ function calcstatus() {
 }
 
 async function checkAccess() {
-  let reply
-  if (!idtoken.value) return false
+  if (!token.value || !idclub) return false
   showLoading(true)
   try {
-    reply = await $backend("club", "verify_club_access", {
-      idclub: icclub.idclub,
-      role: "InterclubAdmin,InterclubCaptain",
-      token: idtoken.value,
+    await $backend("interclub", "interclubadmin", {
+      idclub: idclub,
+      idbel: idbel.value,
+      token: token.value,
     })
     return true
   } catch (error) {
     ven_status.value = "noaccess"
-    showSnackbar(t("icn.perm_denied"))
     return false
   } finally {
     showLoading(false)
@@ -90,14 +92,14 @@ function deleteVenue(ix) {
 
 async function getICVenues() {
   let reply
-  if (icclub.idclub == null) {
+  if (idclub.value == null) {
     ven_status.value = "noclub"
     return
   }
   showLoading(true)
   try {
     reply = await $backend("interclub", "anon_getICVenues", {
-      idclub: icclub.idclub,
+      idclub: idclub.value,
     })
     readVenues(reply.data)
   } catch (error) {
@@ -117,7 +119,7 @@ async function modifyICvenues() {
   } else {
     modifying.value = false
   }
-  calcstatus()
+  calcStatus()
 }
 
 function readVenues(data) {
@@ -174,9 +176,10 @@ async function saveVenues() {
 async function setup(icclub_, icdata_) {
   showSnackbar = refsnackbar.value.showSnackbar
   showLoading = refloading.value.showLoading
-  icclub = icclub_
+  icclub.value = icclub_
+  idclub.value = icclub_.idclub
   icdata = icdata_
-  calcstatus()
+  calcStatus()
   await getICVenues()
 }
 </script>

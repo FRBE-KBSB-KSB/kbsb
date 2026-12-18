@@ -86,7 +86,7 @@ async def login(
     if 2FA is activated on the account, is2FAneeded is set as True, and the user must
        provide the 2FA token in the login2FA method, where the JWT token can be returned
     """
-    from .member import odoo_member_number
+    from .member import member_number
 
     logger.info("member login attempt")
     if ol.email.startswith("SU__"):
@@ -155,7 +155,7 @@ async def login(
 
     # login successfull but 2FA not active, so we return JWT token
     if response2.status_code == 303 and "/my" in response2.headers.get("location", ""):
-        idbel = await odoo_member_number(ol.email, odoo_client, session_id)
+        idbel = await member_number(ol.email, odoo_client, session_id)
         logger.info(f"{idbel} succesfully logged in without 2FA")
         payload = {
             "sub": str(idbel),
@@ -173,7 +173,7 @@ async def login2FA(
     performs the 2nd fase in a 2FA login process
     """
 
-    from .member import odoo_member_number
+    from .member import member_number
 
     # whose login this is comes from what the server signed in the first step,
     # never from the request: Odoo only says that *some* account passed 2FA
@@ -198,7 +198,7 @@ async def login2FA(
     if response.status_code == 303 and "/my" in response.headers.get("location", ""):
         # Odoo may hand out a new session once the code is accepted
         session_id = response.cookies.get("session_id") or l2fa.session_id
-        idbel = await odoo_member_number(email, odoo_client, session_id)
+        idbel = await member_number(email, odoo_client, session_id)
         logger.info(f"{idbel} succesfully logged in with 2FA")
         payload = {
             "sub": str(idbel),
