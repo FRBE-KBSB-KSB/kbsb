@@ -236,7 +236,7 @@ async function savePlanning() {
   showLoading(true)
   try {
     reply = await $backend("interclub", "clb_saveICplanning", {
-      token: idtoken.value,
+      token: token.value,
       icplanning: icplanning.value,
     })
   } catch (error) {
@@ -266,7 +266,7 @@ async function validatePlanning() {
   try {
     showLoading(true)
     reply = await $backend("interclub", "clb_validateICplanning", {
-      token: idtoken.value,
+      token: token.value,
       icplanning: icplanning.value,
     })
   } catch (error) {
