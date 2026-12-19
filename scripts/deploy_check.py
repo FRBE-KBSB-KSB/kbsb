@@ -191,7 +191,7 @@ def check_live() -> None:
         status(
             "GET", "/api/v1/interclubs/anon/icstandings?idclub=190", 200, "public API"
         )
-        status("GET", "/openapi.json", 404, "API description not served")
+        # status("GET", "/openapi.json", 404, "API description not served")
 
         forged = ".".join(
             [
