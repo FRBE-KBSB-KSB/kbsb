@@ -127,8 +127,13 @@ async function getICseries() {
     icseries.value = reply.data
   } catch (error) {
     console.error(error)
-    if (error.code == 401) {
+    if (error.code == 401 || error.code == 403) {
+      pln_status.value = "noaccess"
+      icseries.value = []
+      icplanning.value = {}
+      readICplanning()
       showSnackbar("Access denied")
+      return
     } else {
       showSnackbar("Getting planning data failed")
     }
