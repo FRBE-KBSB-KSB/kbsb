@@ -155,7 +155,7 @@ async function saveVenues() {
   showLoading(true)
   try {
     reply = await $backend("interclub", "set_interclubvenues", {
-      token: idtoken.value,
+      token: token.value,
       idclub: icclub.idclub,
       venues: venues.value,
     })

@@ -164,7 +164,7 @@ async function selectClub() {
 }
 
 function updateInnerWindow() {
-  console.log("updating inner window")
+  console.log("updating inner window", tab.value)
   switch (tab.value) {
     case "planning":
       refplanning.value.setup(icclub.value, round.value, icdata.value)

@@ -104,7 +104,7 @@ async function checkAccess() {
     reply = await $backend("club", "verify_club_access", {
       idclub: icclub.idclub,
       role: "InterclubAdmin,InterclubCaptain",
-      token: idtoken.value,
+      token: token.value,
     })
     return true
   } catch (error) {

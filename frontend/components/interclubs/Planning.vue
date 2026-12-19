@@ -127,8 +127,13 @@ async function getICseries() {
     icseries.value = reply.data
   } catch (error) {
     console.error(error)
-    if (error.code == 401) {
+    if (error.code == 401 || error.code == 403) {
+      pln_status.value = "noaccess"
+      icseries.value = []
+      icplanning.value = {}
+      readICplanning()
       showSnackbar("Access denied")
+      return
     } else {
       showSnackbar("Getting planning data failed")
     }
@@ -236,7 +241,7 @@ async function savePlanning() {
   showLoading(true)
   try {
     reply = await $backend("interclub", "clb_saveICplanning", {
-      token: idtoken.value,
+      token: token.value,
       icplanning: icplanning.value,
     })
   } catch (error) {
@@ -266,7 +271,7 @@ async function validatePlanning() {
   try {
     showLoading(true)
     reply = await $backend("interclub", "clb_validateICplanning", {
-      token: idtoken.value,
+      token: token.value,
       icplanning: icplanning.value,
     })
   } catch (error) {
