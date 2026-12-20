@@ -15,7 +15,7 @@ from unidecode import unidecode
 
 from kbsb.core.eloserver import get_ratingcsv
 
-from .helpers import load_icdata
+from .helpers import load_icdata, to_series_round
 from .md_elo import EloGame, EloPlayer
 
 #  from .md_elo import DbICTrfRecord, TrfRound
@@ -159,8 +159,11 @@ async def games_fiderating(round):
     elopl = {}
     for series in await DbICSeries.find_multiple({"_model": ICSeriesDB}):
         assert isinstance(series, ICSeriesDB)
+        own = await to_series_round(series.division, round)
+        if own is None:
+            continue  # division 6 does not play in this round
         for r in series.rounds:
-            if r.round == round:
+            if r.round == own:
                 encounters = r.encounters
                 break
         else:
