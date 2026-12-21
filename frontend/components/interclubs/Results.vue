@@ -335,17 +335,17 @@ async function sign(tr, who) {
   const home = who == "home"
   const clb = home ? tr.icclub_home : tr.icclub_visit
   const plinpll = (playerlist_buffer.value[clb] || []).some(
-    (p) => p.idnumber == idn.value
+    (p) => p.idnumber == idbel.value
   )
-  if (!plinpll && idn.value < 200000) {
+  if (!plinpll && idbel.value < 200000) {
     console.error(home ? "idn not in club home" : "idn not in club visit")
     return
   }
   // only the copy that is sent carries the signature; the card shows it once
   // the server has stored it (the server sets the time)
   const signed = { ...tr }
-  if (home) signed.signhome_idnumber = idn.value
-  else signed.signvisit_idnumber = idn.value
+  if (home) signed.signhome_idnumber = idbel.value
+  else signed.signvisit_idnumber = idbel.value
   await saveResults(signed)
 }
 </script>
