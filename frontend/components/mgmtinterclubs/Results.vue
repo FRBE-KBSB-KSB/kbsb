@@ -183,7 +183,8 @@ async function processICSeries() {
         nrgames: icdata.playerperdivision[division],
         pairingnr_home: enc.pairingnr_home,
         pairingnr_visit: enc.pairingnr_visit,
-        round: s.rounds[0].round,
+        // the site's round number; division 6 numbers its own differently
+        round: my.round,
       })
     })
   })

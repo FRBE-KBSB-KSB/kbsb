@@ -3,7 +3,7 @@ from datetime import UTC, datetime, time, timedelta
 
 from reddevil.core import RdInternalServerError
 
-from .helpers import load_all_icclubs, load_icdata
+from .helpers import load_all_icclubs, load_icdata, series_round
 from .md_interclubs import (
     DbICSeries,
     ICEncounter,
@@ -40,9 +40,16 @@ class LineUpValidation:
         self.icdata = await load_icdata()
         assert self.icdata
 
-    def _get_round(self, s: ICSeries, round: int) -> ICRound:
+    def _get_round(self, s: ICSeries, round: int) -> ICRound | None:
+        """
+        the round of this series played in the given round of the 11-round
+        calendar, None when the series does not play then
+        """
+        own = series_round(getattr(self, "icdata", None) or {}, s.division, round)
+        if own is None:
+            return None
         for rnd in s.rounds:
-            if rnd.round == round:
+            if rnd.round == own:
                 return rnd
         raise RuntimeError(f"Round {round} not found in series {s.division}{s.index}")
 
@@ -64,6 +71,7 @@ class LineUpValidation:
             )
             raise RdInternalServerError("Fucked")
         rnd = self._get_round(s, round)
+        assert rnd
         for encix, enc in enumerate(rnd.encounters):
             if t.pairingnumber in (enc.pairingnr_visit, enc.pairingnr_home):
                 return s, encix
@@ -84,6 +92,7 @@ class LineUpValidation:
     ) -> ICValidationError:
         round = round or 0
         rnd = self._get_round(s, round)
+        assert rnd
         enc = rnd.encounters[encix] if encix else empty_encounter
         nameteams = {t.pairingnumber: t.name for t in s.teams}
         playing_home = enc.icclub_home == idclub
@@ -113,6 +122,8 @@ class LineUpValidation:
     def check_forfaits(self, round: int, idclub: int):
         for s in self.seriesdict.values():
             rnd = self._get_round(s, round)
+            if rnd is None:
+                continue
             for encix, enc in enumerate(rnd.encounters):
                 if enc.icclub_home == 0 or enc.icclub_visit == 0:
                     continue
@@ -144,6 +155,8 @@ class LineUpValidation:
         assert self.icdata
         for s in self.seriesdict.values():
             rnd = self._get_round(s, round)
+            if rnd is None:
+                continue
             nextday = self.icdata["rounds11"][round] + timedelta(days=1)
             homesigndate = datetime.combine(nextday, time(0)).astimezone(UTC)
             visitsigndate = datetime.combine(nextday, time(12)).astimezone(UTC)
@@ -198,6 +211,8 @@ class LineUpValidation:
     def check_order_players(self, round: int, idclub: int):
         for s in self.seriesdict.values():
             rnd = self._get_round(s, round)
+            if rnd is None:
+                continue
             for encix, enc in enumerate(rnd.encounters):
                 notfilled = False
                 if idclub not in (enc.icclub_home, enc.icclub_visit):
@@ -297,6 +312,8 @@ class LineUpValidation:
                         continue
                     sr = self.seriesdict[(t.division, t.index)]
                     rnd = self._get_round(sr, round)
+                    if rnd is None:
+                        continue
                     encounters = [
                         e
                         for e in rnd.encounters
@@ -417,6 +434,8 @@ class LineUpValidation:
     def check_titular_ok(self, round: int, idclub: int):
         for s in self.seriesdict.values():
             rnd = self._get_round(s, round)
+            if rnd is None:
+                continue
             for encix, enc in enumerate(rnd.encounters):
                 if enc.icclub_home == 0 or enc.icclub_visit == 0:
                     continue
@@ -458,6 +477,8 @@ class LineUpValidation:
             players2 = set()
             for rr in range(1, round):
                 rnd = self._get_round(series, rr)
+                if rnd is None:
+                    continue
                 for enc in rnd.encounters:
                     if enc.icclub_home == 0 or enc.icclub_visit == 0:
                         continue
@@ -480,6 +501,8 @@ class LineUpValidation:
             players2 = set()
             for rr in range(1, round):
                 rnd = self._get_round(series, rr)
+                if rnd is None:
+                    continue
                 for enc in rnd.encounters:
                     if enc.icclub_home == 0 or enc.icclub_visit == 0:
                         continue
@@ -497,6 +520,8 @@ class LineUpValidation:
                                 players2.add(g.idnumber_visit)
             # now check the players of this round
             rnd = self._get_round(series, round)
+            if rnd is None:
+                continue
             for encix, enc in enumerate(rnd.encounters):
                 if enc.icclub_home == 0 or enc.icclub_visit == 0:
                     continue
@@ -549,8 +574,8 @@ class LineUpValidation:
             for sr in self.seriesdict.values():
                 maxelo = self.icdata["max_elo"][sr.division]
                 rnd = self._get_round(sr, round)
-                if not rnd:
-                    return
+                if rnd is None:
+                    continue
                 for encix, enc in enumerate(rnd.encounters):
                     if enc.icclub_home == 0 or enc.icclub_visit == 0:
                         continue

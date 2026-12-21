@@ -73,23 +73,44 @@ def _roundtime(icdata: dict, calendar: str, round: int, hour: int) -> datetime |
     return datetime.combine(_asdate(d), time(hour), tzinfo=belzone)
 
 
-def _calendars(division: int) -> list[str]:
+def series_round(icdata: dict, division: int, round: int) -> int | None:
     """
-    the site takes the round date from rounds11 for every division (IB-10);
-    division 6 plays the rounds9 calendar, so its own dates count as well
+    the number a series gives to a round of the 11-round calendar, None when
+    it does not play that day
+
+    The site, its pages and its reports count in the rounds of the 11-round
+    calendar. Division 6 plays 9 rounds and numbers them itself: from round 7
+    on, its round is two behind, and it does not play in rounds 5 and 6.
     """
-    return ["rounds11", "rounds9"] if division == 6 else ["rounds11"]
+    rounds9 = icdata.get("rounds9") or {}
+    if division != 6 or not rounds9:
+        return round
+    day = (icdata.get("rounds11") or {}).get(round)
+    if not day:
+        return None
+    for own, date9 in rounds9.items():
+        if _asdate(date9) == _asdate(day):
+            return own
+    return None
+
+
+async def to_series_round(division: int, round: int) -> int | None:
+    """
+    series_round with the season data loaded, only when it is needed
+    """
+    if division != 6:
+        return round
+    return series_round(await load_icdata(), division, round)
 
 
 def planning_open(icdata: dict, round: int, division: int, now: datetime) -> bool:
     """
     Planning.vue: the line-up of a round can change until 14:00 on its day
     """
-    for cal in _calendars(division):
-        expiry = _roundtime(icdata, cal, round, 14)
-        if expiry and now <= expiry:
-            return True
-    return False
+    if series_round(icdata, division, round) is None:
+        return False
+    expiry = _roundtime(icdata, "rounds11", round, 14)
+    return bool(expiry and now <= expiry)
 
 
 def results_open(icdata: dict, round: int, division: int, now: datetime) -> bool:
@@ -97,13 +118,13 @@ def results_open(icdata: dict, round: int, division: int, now: datetime) -> bool
     Results.vue: the results of a round can be entered from 15:00 on its day
     during 33 hours (counted in real hours, as the site does)
     """
-    for cal in _calendars(division):
-        opened = _roundtime(icdata, cal, round, 15)
-        if opened:
-            opened = opened.astimezone(UTC)
-            if opened <= now <= opened + timedelta(hours=33):
-                return True
-    return False
+    if series_round(icdata, division, round) is None:
+        return False
+    opened = _roundtime(icdata, "rounds11", round, 15)
+    if not opened:
+        return False
+    opened = opened.astimezone(UTC)
+    return opened <= now <= opened + timedelta(hours=33)
 
 
 def playerlist_open(icdata: dict, now: datetime) -> bool:

@@ -46,7 +46,7 @@ from . import (
     ptable10,
     ptable12,
 )
-from .helpers import check_planning_open, check_results_open
+from .helpers import check_planning_open, check_results_open, to_series_round
 from .validation import LineUpValidation
 
 logger = logging.getLogger(__name__)
@@ -134,6 +134,30 @@ async def isRoundOpen(round: int, division: int = 0) -> bool:
     return now > rounddatetime
 
 
+async def _series_of_round(idclub: int, round: int) -> list[ICSeries]:
+    """
+    the series of a club, each with only the round played in this round of the
+    11-round calendar; a series that does not play then is left out
+    """
+    db = a_get_mongodb()
+    coll = db[DbICSeries.COLLECTION]
+    proj: dict = {i: 1 for i in ICSeries.model_fields}
+    filter = {}
+    if idclub:
+        filter["teams.idclub"] = idclub
+    series = []
+    cursor = coll.find(filter, proj)
+    for doc in await cursor.to_list(length=100):
+        s = encode_model(ICSeries, doc)
+        if round:
+            own = await to_series_round(s.division, round)
+            if own is None:
+                continue
+            s.rounds = [r for r in s.rounds if r.round == own]
+        series.append(s)
+    return series
+
+
 async def anon_get_icseries_clubround(idclub: int, round: int) -> list[ICSeries]:
     """
     get IC club by idclub, returns None if nothing found or round is not open yet
@@ -141,19 +165,7 @@ async def anon_get_icseries_clubround(idclub: int, round: int) -> list[ICSeries]
     if not await isRoundOpen(round):
         logger.info("XXXXXX round not open yet")
         return []
-    db = a_get_mongodb()
-    coll = db[DbICSeries.COLLECTION]
-    proj: dict = {i: 1 for i in ICSeries.model_fields}
-    if round:
-        proj["rounds"] = {"$elemMatch": {"round": round}}
-    filter = {}
-    if idclub:
-        filter["teams.idclub"] = idclub
-    series = []
-    async for doc in coll.find(filter, proj):
-        s = encode_model(ICSeries, doc)
-        series.append(s)
-    return series
+    return await _series_of_round(idclub, round)
 
 
 async def clb_getICseries(idclub: int, round: int) -> list[ICSeries] | None:
@@ -162,19 +174,7 @@ async def clb_getICseries(idclub: int, round: int) -> list[ICSeries] | None:
     """
     if not round:
         return []
-    db = a_get_mongodb()
-    coll = db[DbICSeries.COLLECTION]
-    proj: dict = {i: 1 for i in ICSeries.model_fields}
-    if round:
-        proj["rounds"] = {"$elemMatch": {"round": round}}
-    filter = {}
-    if idclub:
-        filter["teams.idclub"] = idclub
-    series = []
-    cursor = coll.find(filter, proj)
-    for doc in await cursor.to_list(length=100):
-        series.append(encode_model(ICSeries, doc))
-    return series
+    return await _series_of_round(idclub, round)
 
 
 async def _apply_planning(icplanning: ICPlanning) -> dict:
@@ -190,9 +190,10 @@ async def _apply_planning(icplanning: ICPlanning) -> dict:
                 {"division": plan.division, "index": plan.index, "_model": ICSeries}
             )
             assert isinstance(sr, ICSeries)
+        own = await to_series_round(sr.division, icplanning.round)
         curround = None
         for r in sr.rounds:
-            if r.round == icplanning.round:
+            if r.round == own:
                 curround = r
         if not curround:
             raise RdBadRequest(description="InvalidRound")
@@ -272,9 +273,10 @@ async def mgmt_saveICresults(results: list[ICResultItem]) -> None:
             {"division": res.division, "index": res.index, "_model": ICSeriesDB}
         )
         assert isinstance(s, ICSeriesDB)
+        own = await to_series_round(s.division, res.round)
         curround = None
         for r in s.rounds:
-            if r.round == res.round:
+            if r.round == own:
                 curround = r
         if not curround:
             raise RdBadRequest(description="InvalidRound")
@@ -344,9 +346,10 @@ async def clb_saveICresults(
             {"division": res.division, "index": res.index, "_model": ICSeriesDB}
         )
         assert isinstance(s, ICSeriesDB)
+        own = await to_series_round(s.division, res.round)
         curround = None
         for r in s.rounds:
-            if r.round == res.round:
+            if r.round == own:
                 curround = r
         if not curround:
             raise RdBadRequest(description="InvalidRound")
@@ -428,7 +431,7 @@ async def anon_getICresults(division: str, index: int) -> ICSeries | None:
         assert isinstance(s, ICSeries)
         for r in s.rounds:
             logger.info(f"Checking round {r.round} in {division}{index}")
-            if not await isRoundOpen(r.round):
+            if not await isRoundOpen(r.round, s.division):
                 r.encounters = []
         return s
     except RdNotFound:
@@ -486,7 +489,8 @@ async def anon_getICencounterdetails(
     pairingnr_home: int,
     pairingnr_visit: int,
 ) -> list[ICGameDetails]:
-    if not await isRoundOpen(round):
+    own = await to_series_round(division, round)
+    if own is None or not await isRoundOpen(round):
         return []
     icserie = await DbICSeries.find_single(
         {
@@ -498,7 +502,7 @@ async def anon_getICencounterdetails(
     assert isinstance(icserie, ICSeries)
     details = []
     for r in icserie.rounds:
-        if r.round == round:
+        if r.round == own:
             for enc in r.encounters:
                 if not enc.icclub_home or not enc.icclub_visit:
                     continue
