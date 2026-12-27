@@ -21,12 +21,14 @@ from . import (
     LoginReply,
     LoginValidator,
     Member,
+    StaffLoginValidator,
     anon_getclubmembers,
     anon_getmember,
     login,
     login2FA,
     mgmt_getclubmembers,
     mgmt_getmember,
+    staff_login,
 )
 
 logger = logging.getLogger(__name__)
@@ -86,6 +88,20 @@ async def api_login2fa(
         raise HTTPException(status_code=e.status_code, detail=e.description)
     except Exception:
         logger.exception("failed api call oldlogin")
+        raise HTTPException(status_code=500)
+
+
+@router.post("/login/staff", response_model=LoginReply)
+async def api_login_staff(sl: StaffLoginValidator) -> LoginReply:
+    """
+    superuser login for KBSB staff, with an ID token of id.kbsb.cloud
+    """
+    try:
+        return await staff_login(sl.id_token)
+    except RdException as e:
+        raise HTTPException(status_code=e.status_code, detail=e.description)
+    except Exception:
+        logger.exception("failed api call login/staff")
         raise HTTPException(status_code=500)
 
 

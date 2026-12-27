@@ -164,6 +164,20 @@ SECRETS_PATH = Path(os.environ.get("SECRETS_PATH", ""))
 
 SHARED_PATH = Path(os.environ.get("SHARED_PATH", "./shared"))
 
+# Staff sign in to OpenInterclubs with their Google account, through
+# id.kbsb.cloud, and are then the superuser listed here: see
+# kbsb/member/stafflogin.py. The keys are account ids of id.kbsb.cloud. An
+# account also needs the staff role there; one without a line here gets nothing.
+STAFF_LOGIN = {
+    "issuer": "https://id.kbsb.cloud",
+    "audience": "openic",
+    "jwks_url": "https://id.kbsb.cloud/.well-known/jwks.json",
+    "superusers": {
+        "ca2ef7f8-dd04-442c-b8ba-7dec8e529d5d": "SU__Jorian",
+        "deab65ac-e95b-448c-b57d-e07f46535c7d": "SU__Luc",
+    },
+}
+
 TEMPLATES_MODULE = "kbsb"  # needed for reddevil to find templates path
 
 TOKEN = {

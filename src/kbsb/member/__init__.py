@@ -11,6 +11,7 @@ from .md_member import (
     LoginReply,
     LoginValidator,
     Member,
+    StaffLoginValidator,
 )
 from .member import (
     anon_getclubmembers,
@@ -19,6 +20,7 @@ from .member import (
     mgmt_getclubmembers,
     mgmt_getmember,
 )
+from .stafflogin import staff_login
 
 __all__ = [
     "AnonMember",
@@ -27,6 +29,7 @@ __all__ = [
     "LoginValidator",
     "Member",
     "OldUserPasswordValidator",
+    "StaffLoginValidator",
     "anon_getclubmembers",
     "anon_getmember",
     "login",
@@ -34,4 +37,5 @@ __all__ = [
     "member_number",
     "mgmt_getclubmembers",
     "mgmt_getmember",
+    "staff_login",
 ]

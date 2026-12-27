@@ -32,6 +32,14 @@ class Login2FaValidator(BaseModel):
     email: str = ""  # no longer used: the email comes from the state
 
 
+class StaffLoginValidator(BaseModel):
+    """
+    Validator for the staff login: the ID token of id.kbsb.cloud
+    """
+
+    id_token: str
+
+
 class LoginReply(BaseModel):
     id: int = 0  # the user id of the member
     jwttoken: str = ""  # the JWT token if login was successful

@@ -59,7 +59,6 @@ async def superuser_login(superid: str, password: str, ip: str = "") -> str:
     limited: after 5 failures for a name, or 20 from one IP, in 15 minutes,
     the login is refused (429) until the window has passed.
     """
-    token_settings = get_setting("TOKEN")
     await loginlimit.check(ip, superid)
     try:
         stored = get_secret("superuser").get(superid)
@@ -70,9 +69,18 @@ async def superuser_login(superid: str, password: str, ip: str = "") -> str:
     if not ok:
         await loginlimit.record_failure(ip, superid)
         raise RdNotAuthorized(description="WrongUsernamePasswordCombination")
+    return superuser_token(superid)
+
+
+def superuser_token(superid: str) -> str:
+    """
+    The token of a superuser. Only for a caller that has already established
+    who is asking: see superuser_login and stafflogin.staff_login.
+    """
     payload = {
         "sub": superid,
-        "exp": datetime.now(tz=UTC) + timedelta(minutes=token_settings["timeout"]),
+        "exp": datetime.now(tz=UTC)
+        + timedelta(minutes=get_setting("TOKEN")["timeout"]),
     }
     return jwt_encode(payload, get_salt())
 
