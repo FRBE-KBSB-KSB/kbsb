@@ -62,12 +62,12 @@ notrated_elo:
 playerlist_data:
   - period: september
     start: 2026-07-31
-    end: 2026-09-16
+    end: 2026-09-18
   - period: november
     start: 2026-11-01
     end: 2026-11-15
   - period: january
-    start: 2027-01-01
+    start: 2026-12-27
     end: 2027-01-15
   - period: february
     start: 2027-02-15
