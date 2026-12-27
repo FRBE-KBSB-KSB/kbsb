@@ -173,8 +173,8 @@ STAFF_LOGIN = {
     "audience": "openic",
     "jwks_url": "https://id.kbsb.cloud/.well-known/jwks.json",
     "superusers": {
-        "ca2ef7f8-dd04-442c-b8ba-7dec8e529d5d": "SU__Jorian",
-        "deab65ac-e95b-448c-b57d-e07f46535c7d": "SU__Luc",
+        "ca2ef7f8-dd04-442c-b8ba-7dec8e529d5d": "SU__jorian",
+        "deab65ac-e95b-448c-b57d-e07f46535c7d": "SU__luc",
     },
 }
 

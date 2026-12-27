@@ -85,7 +85,7 @@ def test_listed_staff_get_the_superuser_token():
     claims = jwt.decode(
         response.json()["jwttoken"], JWT["secret"] + get_salt(), algorithms=["HS256"]
     )
-    assert claims["sub"] == "SU__Jorian"
+    assert claims["sub"] == "SU__jorian"
     assert claims["exp"] > time.time()
 
 
